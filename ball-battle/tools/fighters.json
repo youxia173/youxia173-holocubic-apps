@@ -1,0 +1,2172 @@
+[
+  {
+    "id": "cable",
+    "zh": {
+      "name": "电缆",
+      "rules": [
+        "每撞两次墙，就在两个撞墙点之间拉起一根电缆（最多 6 根）",
+        "电缆持续 4 秒，自己碰到没事",
+        "敌人碰到电缆会触电 1.5 秒：每 0.5 秒 -3，再碰会续时间",
+        "触电期间速度降到 12%"
+      ],
+      "tagline": "墙到墙，全通电"
+    },
+    "en": {
+      "name": "Cable",
+      "tagline": "Wall to wall, fully live",
+      "rules": [
+        "Every two wall bounces strings a cable between the two impact points (up to 6)",
+        "Cables last 4s and are harmless to itself",
+        "Touching a cable shocks the enemy for 1.5s: -3 every 0.5s; touching again extends it",
+        "Shocked enemies drop to 12% speed"
+      ]
+    },
+    "ja": {
+      "name": "ケーブル",
+      "tagline": "感電する電線",
+      "description": "壁に2回当たるたびに接点間に電線を張る。最大6本、寿命4秒。敵が触れると1.5秒間感電し、速度が12%に低下。0.5秒ごとに3ダメージ。"
+    }
+  },
+  {
+    "id": "laserV1",
+    "zh": {
+      "name": "激光 V1",
+      "rules": [
+        "敌人进入射程时自动锁定，持续发射光束",
+        "光束每 0.2 秒 -1",
+        "射程约 9 个球半径，离开射程光束就断",
+        "没有冷却，也不会随时间变强"
+      ],
+      "tagline": "靠近就烧"
+    },
+    "en": {
+      "name": "Laser V1",
+      "tagline": "Get close, get burned",
+      "rules": [
+        "Auto-locks onto the enemy in range and fires a continuous beam",
+        "The beam deals -1 every 0.2s",
+        "Range is about 9 ball radii; the beam breaks once the enemy leaves it",
+        "No cooldown, and it never ramps up"
+      ]
+    },
+    "ja": {
+      "name": "レーザー V1",
+      "tagline": "接近すると照射",
+      "description": "敵が球の半径9個分以内に入ると自動照射。0.2秒ごとに1ダメージ。射程外に出ると止まり、再使用の待ち時間はない。"
+    }
+  },
+  {
+    "id": "laserV2",
+    "zh": {
+      "name": "激光 V2",
+      "rules": [
+        "两次撞墙之间飞过的路线，会凝固成一条永久的激光线",
+        "敌人碰到一条激光线 -2（同一条线 1 秒内只算一次）",
+        "激光线越积越多，最多 8 条，旧线会消失",
+        "自己的激光线伤不到自己"
+      ],
+      "tagline": "走过的路都会发光"
+    },
+    "en": {
+      "name": "Laser V2",
+      "tagline": "Every path it takes lights up",
+      "rules": [
+        "The path flown between two wall bounces solidifies into a permanent laser line",
+        "Touching a laser line deals -2 to the enemy (once per second per line)",
+        "Lines keep piling up, up to 8; the oldest ones disappear",
+        "Its own laser lines can't hurt it"
+      ]
+    },
+    "ja": {
+      "name": "レーザー V2",
+      "tagline": "軌跡を光線に",
+      "description": "壁から壁までの軌跡がレーザーになる。敵が触れると2ダメージ。同じ線の命中は毎秒1回まで。最大8本で古い線から消える。"
+    }
+  },
+  {
+    "id": "electric",
+    "zh": {
+      "name": "雷电",
+      "rules": [
+        "本体撞到敌人时放电，敌人原地麻痹 3 秒",
+        "麻痹期间每 0.5 秒 -4，共 5 次",
+        "每次放电后 3.5 秒才能再放",
+        "麻痹的敌人仍然可以发动武器"
+      ],
+      "tagline": "碰一下就麻了"
+    },
+    "en": {
+      "name": "Electric",
+      "tagline": "One touch and you freeze up",
+      "rules": [
+        "Body contact with the enemy discharges, paralyzing it in place for 3s",
+        "While paralyzed: -4 every 0.5s, 5 times",
+        "3.5s before it can discharge again",
+        "Paralyzed enemies can still use their weapons"
+      ]
+    },
+    "ja": {
+      "name": "電撃",
+      "tagline": "接触でまひ",
+      "description": "体当たりで敵を3秒間まひさせ、0.5秒ごとに4ダメージを5回与える。再使用は3.5秒後。まひ中も敵の武器は使える。"
+    }
+  },
+  {
+    "id": "vampire",
+    "zh": {
+      "name": "吸血鬼",
+      "rules": [
+        "獠牙朝前撞到敌人时咬住对方，跟随移动 2 秒",
+        "每 0.42 秒吸血一次：敌人 -3，自己 +3",
+        "回血没有上限，血量可以超过 100",
+        "被强力击退会被甩开"
+      ],
+      "tagline": "咬住就不松口"
+    },
+    "en": {
+      "name": "Vampire",
+      "tagline": "Bites and never lets go",
+      "rules": [
+        "Fangs-first contact latches onto the enemy, riding along for 2s",
+        "Drains every 0.42s: enemy -3, self +3",
+        "No healing cap: HP can go above 100",
+        "A strong knockback shakes it loose"
+      ]
+    },
+    "ja": {
+      "name": "吸血鬼",
+      "tagline": "牙で体力を吸収",
+      "description": "正面の牙で敵に2秒間かみつく。0.42秒ごとに敵の体力を3奪い、同じだけ回復。体力は100を超えられる。強い衝撃で離れる。"
+    }
+  },
+  {
+    "id": "conductor",
+    "zh": {
+      "name": "列车长",
+      "rules": [
+        "从撞墙点开始，沿自己的轨迹铺设铁轨",
+        "再撞墙 3 次后铁轨完工，火车驶来，同时开始铺下一条",
+        "车头 -15，车厢 -10，每班车最多命中 3 次",
+        "首班车 8 节车厢，之后每班多 3 节，越来越难躲"
+      ],
+      "tagline": "铁轨铺到哪，火车开到哪"
+    },
+    "en": {
+      "name": "Conductor",
+      "tagline": "Lay the track, the train will come",
+      "rules": [
+        "Lays railway track along its own path, starting from a wall bounce",
+        "After 3 more wall bounces the track is done: a train rolls in and the next track begins",
+        "Engine -15, wagon -10; at most 3 hits per train",
+        "First train has 8 wagons, each later one adds 3 more: harder and harder to dodge"
+      ]
+    },
+    "ja": {
+      "name": "車掌",
+      "tagline": "軌道を敷く列車",
+      "description": "壁で跳ねてから線路を敷き、さらに3回壁に当たると列車が走る。先頭は15、客車は10ダメージ。1便につき3回まで命中。最初は客車8両、以後3両ずつ増える。"
+    }
+  },
+  {
+    "id": "anchor",
+    "zh": {
+      "name": "船锚",
+      "rules": [
+        "用铁链拖着一只倒刺船锚，平时像流星锤一样甩动",
+        "敌人靠近时抛出船锚（冷却 1.6 秒），钩中后把敌人往回拽",
+        "伤害取决于撞击速度：1 ~ 6 点",
+        "船锚会在墙壁上反弹"
+      ],
+      "tagline": "铁链一甩，锚到就疼"
+    },
+    "en": {
+      "name": "Anchor",
+      "tagline": "Swing the chain, sink the hit",
+      "rules": [
+        "Drags a barbed anchor on a chain, swinging it like a flail",
+        "Casts the anchor when the enemy gets close (1.6s cooldown) and reels it back on a hit",
+        "Damage scales with impact speed: 1–6",
+        "The anchor bounces off walls"
+      ]
+    },
+    "ja": {
+      "name": "錨",
+      "tagline": "鎖で引き寄せる",
+      "description": "鎖付きの錨を振り回し、敵が近いと投げる。壁で跳ね返り、当たると敵を引き戻す。速度に応じて1～6ダメージ。再使用は1.6秒後。"
+    }
+  },
+  {
+    "id": "fishhook",
+    "zh": {
+      "name": "鱼钩",
+      "rules": [
+        "朝敌人甩出鱼钩，甩钩时本体原地停下不动",
+        "鱼钩像子弹一样飞，碰墙按入射角反弹；鱼线在每个碰墙点固定，留下一条折线轨迹",
+        "鱼钩会一直弹，直到钩住敌人为止；鱼线只是轨迹，碰到不受伤",
+        "钩住后沿整条鱼线把敌人拖回本体，每 0.13 秒 -1",
+        "拖到身边就把敌人甩开，本体恢复移动，5 秒后再甩下一钩"
+      ],
+      "tagline": "愿者上钩"
+    },
+    "en": {
+      "name": "Fishhook",
+      "tagline": "Every bounce leaves a line",
+      "rules": [
+        "Plants itself and casts a hook at the enemy; it stays put while the line is out",
+        "The hook flies like a bullet and bounces off walls at the mirror angle; the line is pinned at every bounce, leaving its path on the field",
+        "The hook keeps bouncing until it snags the enemy; the line itself is harmless",
+        "A snagged enemy is reeled back along the whole line to the angler, -1 every 0.13s",
+        "Once it arrives it is flung away, the angler moves again and casts the next hook 5s later"
+      ]
+    },
+    "ja": {
+      "name": "釣り針",
+      "tagline": "糸をたどって引く",
+      "description": "足を止めて針を投げる。針は敵に当たるまで壁で反射。釣り糸に沿って敵を引き寄せ、0.13秒ごとに1ダメージ。手元で投げ返し、5秒後に再使用。"
+    }
+  },
+  {
+    "id": "toxicSpike",
+    "zh": {
+      "name": "毒刺",
+      "rules": [
+        "每次撞墙都会在撞击点插下一根毒刺",
+        "敌人碰到毒刺 -3，并叠加一层中毒",
+        "每层中毒每秒 -1，持续 3 秒，最多 6 层",
+        "毒刺一直保留（最多 22 根），越打越强"
+      ],
+      "tagline": "整个场地都是我的陷阱"
+    },
+    "en": {
+      "name": "Toxic Spike",
+      "tagline": "The whole arena is my trap",
+      "rules": [
+        "Every wall bounce plants a toxic spike at the impact point",
+        "Touching a spike deals -3 to the enemy and adds a poison stack",
+        "Each poison stack deals -1 per second for 3s, up to 6 stacks",
+        "Spikes stay for good (up to 22), so it grows stronger over time"
+      ]
+    },
+    "ja": {
+      "name": "毒針",
+      "tagline": "壁に残る罠",
+      "description": "壁に当たるたびに毒針を設置。触れた敵に3ダメージと毒を1層付与。毒は3秒間、毎秒1ダメージ。毒は6層、針は22本まで。"
+    }
+  },
+  {
+    "id": "cobweb",
+    "zh": {
+      "name": "蜘蛛网",
+      "rules": [
+        "每次撞墙都会在墙上固定一根蛛丝，另一端连着自己",
+        "蛛丝跟着本体扫过整个场地",
+        "敌人每碰到一根蛛丝 -1，并被短暂减速",
+        "蛛丝最多 24 根，越多越难躲"
+      ],
+      "tagline": "每一根丝都连着我"
+    },
+    "en": {
+      "name": "Cobweb",
+      "tagline": "Every thread leads back to me",
+      "rules": [
+        "Every wall bounce pins a silk thread to the wall, tethered to the ball itself",
+        "The threads sweep across the arena as the ball moves",
+        "Each thread the enemy touches deals -1 and briefly slows it",
+        "Up to 24 threads; the more there are, the harder to dodge"
+      ]
+    },
+    "ja": {
+      "name": "クモの糸",
+      "tagline": "動く糸の罠",
+      "description": "壁に当たると自分と壁を結ぶ糸を張る。移動すると糸が場内を掃き、敵が触れるたびに1ダメージと短い減速。最大24本。"
+    }
+  },
+  {
+    "id": "shuriken",
+    "zh": {
+      "name": "手里剑",
+      "rules": [
+        "定时沿自己前进的方向连续掷出手里剑",
+        "手里剑会在墙壁间无限反弹，命中敌人 -5 后消失",
+        "每轮投掷越来越多，最多一次 4 枚",
+        "每轮之间间隔 3.8 秒"
+      ],
+      "tagline": "飞镖满天飞"
+    },
+    "en": {
+      "name": "Shuriken",
+      "tagline": "Throwing stars everywhere",
+      "rules": [
+        "Periodically throws a stream of shuriken in its direction of travel",
+        "Shuriken bounce between walls forever and vanish after hitting the enemy for -5",
+        "Each volley throws more, up to 4 at once",
+        "3.8s between volleys"
+      ]
+    },
+    "ja": {
+      "name": "手裏剣",
+      "tagline": "跳ね続ける刃",
+      "description": "3.8秒ごとに進行方向へ手裏剣を投げる。壁では何度でも跳ね、敵に当たると5ダメージを与えて消える。投げる数は最大4枚まで増える。"
+    }
+  },
+  {
+    "id": "grenade",
+    "zh": {
+      "name": "手榴弹",
+      "rules": [
+        "每 2.6 秒在身边召唤一圈手榴弹，随后抛向敌人附近引爆",
+        "每颗爆炸对范围内敌人 -5（半径约 2.8 个球半径）",
+        "每一波比上一波多一颗，最多 5 颗",
+        "爆炸不会伤到自己"
+      ],
+      "tagline": "慢热的地毯式轰炸"
+    },
+    "en": {
+      "name": "Grenade",
+      "tagline": "Slow-burn carpet bombing",
+      "rules": [
+        "Every 2.6s summons a ring of grenades around itself, then lobs them near the enemy to explode",
+        "Each blast deals -5 to the enemy in range (radius about 2.8 ball radii)",
+        "Each wave has one more grenade than the last, up to 5",
+        "Explosions never hurt itself"
+      ]
+    },
+    "ja": {
+      "name": "手りゅう弾",
+      "tagline": "増える爆発",
+      "description": "2.6秒ごとに手りゅう弾を敵の近くに投げる。爆風の半径は球の約2.8倍で、1発5ダメージ。斉射ごとに1個増え、最大5個。"
+    }
+  },
+  {
+    "id": "hammer",
+    "zh": {
+      "name": "锤神",
+      "rules": [
+        "一柄战锤绕着本体不停旋转",
+        "锤头砸中敌人 -10，同一目标每 1.45 秒最多一次",
+        "被砸中的敌人缴械 2.5 秒，期间无法发动新攻击",
+        "锤子穿墙而过，只有本体会撞墙"
+      ],
+      "tagline": "一锤一个缴械"
+    },
+    "en": {
+      "name": "Hammer",
+      "tagline": "Every swing disarms",
+      "rules": [
+        "A war hammer spins around the ball nonstop",
+        "Hammer head hits for -10; at most once per 1.45s per target",
+        "Struck enemies are disarmed for 2.5s and can't start new attacks",
+        "The hammer passes through walls; only the ball itself bounces"
+      ]
+    },
+    "ja": {
+      "name": "戦槌",
+      "tagline": "武器を封じる",
+      "description": "周囲を回る槌の頭が当たると10ダメージ。敵は2.5秒間、新しい攻撃を開始できない。同じ相手への命中は1.45秒に1回まで。"
+    }
+  },
+  {
+    "id": "spider",
+    "zh": {
+      "name": "蜘蛛",
+      "rules": [
+        "朝敌人吐出一张蛛网，网住后敌人原地定身 2.6 秒",
+        "蜘蛛爬过去扒住猎物，每口 -1，咬速随时间越来越快；自己被定住时改用蛛丝把猎物拉过来",
+        "命中后 6.5 秒才能再吐网，落空则冷却更短",
+        "被网住期间敌人被缴械，无法发动新的攻击（已经放出去的照样有效）"
+      ],
+      "tagline": "网住你，慢慢吃"
+    },
+    "en": {
+      "name": "Spider",
+      "tagline": "Wrap you up, eat you slow",
+      "rules": [
+        "Spits a web at the enemy; a caught enemy is rooted in place for 2.6s",
+        "The spider crawls over and clings to its prey: -1 per bite, biting faster over time; if it is stuck itself, it reels the prey in on its silk",
+        "After a hit it can't spit again for 6.5s; a miss has a shorter cooldown",
+        "Webbed enemies are disarmed and can't start new attacks (ones already launched still work)"
+      ]
+    },
+    "ja": {
+      "name": "クモ",
+      "tagline": "網で捕らえる",
+      "description": "網で敵を2.6秒間拘束し、新しい攻撃を封じる。近づいて1ずつかみ、次第にかむ速度が上昇。動けない時は獲物を引き寄せる。命中後の再使用は6.5秒後。"
+    }
+  },
+  {
+    "id": "drill",
+    "zh": {
+      "name": "电钻",
+      "rules": [
+        "钻头始终指向敌人",
+        "钻尖扎进敌人后锁住对方，连钻 7 下，每下 -2",
+        "钻完松开，双方各自按原来的方向继续移动",
+        "每次钻击冷却 1.6 秒"
+      ],
+      "tagline": "钻头永远对准你"
+    },
+    "en": {
+      "name": "Drill",
+      "tagline": "The bit always points at you",
+      "rules": [
+        "The drill bit always points at the enemy",
+        "When the tip pierces the enemy it locks on and drills 7 times, -2 each",
+        "Then it lets go and both keep moving in their original directions",
+        "1.6s cooldown between drill attacks"
+      ]
+    },
+    "ja": {
+      "name": "ドリル",
+      "tagline": "連続で掘り進む",
+      "description": "常に敵にドリルを向け、先端が当たると敵を固定。2ダメージを7回与えて離す。その後は互いに元の方向へ進む。再使用は1.6秒後。"
+    }
+  },
+  {
+    "id": "chess",
+    "zh": {
+      "name": "象棋",
+      "rules": [
+        "定时铺开棋盘，自己滑到中心格",
+        "挑一枚最能扫到敌人的棋子：车走直线、象走斜线、马走日字",
+        "沿走法来回冲刺 4 次，每次撞中 -10 并撞飞敌人",
+        "冲刺期间无敌（蓝色光环），棋盘收起后冷却 3.5 秒"
+      ],
+      "tagline": "按棋子的走法冲锋"
+    },
+    "en": {
+      "name": "Chess",
+      "tagline": "Charges by the rules of chess",
+      "rules": [
+        "Periodically unfolds a chessboard and slides to the center square",
+        "Picks the piece most likely to hit: rook moves straight, bishop diagonally, knight in an L",
+        "Dashes back and forth along that move 4 times; each hit deals -10 and knocks the enemy away",
+        "Invincible while dashing (blue aura); 3.5s cooldown after the board folds away"
+      ]
+    },
+    "ja": {
+      "name": "象棋",
+      "tagline": "駒の動きで突進",
+      "description": "盤の中央から車・象・馬の動きを選び、直線・斜線・桂跳びのいずれかで4回突進。命中で10ダメージと吹き飛ばし。突進中は無敵。盤を閉じて3.5秒後に再使用。"
+    }
+  },
+  {
+    "id": "mathBall",
+    "zh": {
+      "name": "术理球",
+      "rules": [
+        "每 1.6 秒滚动算出一个随机数字，然后扔向敌人",
+        "砸中扣对应的血：大多是个位数，最大可达 999",
+        "≥10 的概率约 10%，≥100 约 1.0%",
+        "扔出的数字会追踪敌人，但转向有限，可以躲开"
+      ],
+      "tagline": "全靠算，也全靠运气"
+    },
+    "en": {
+      "name": "Math Ball",
+      "tagline": "Pure math. Pure luck.",
+      "rules": [
+        "Every 1.6s rolls a random number, then throws it at the enemy",
+        "A hit deals that much damage: usually a single digit, up to 999",
+        "About 10% chance of ≥10, about 1.0% of ≥100",
+        "Thrown numbers home in on the enemy but turn slowly, so they can be dodged"
+      ]
+    },
+    "ja": {
+      "name": "数の球",
+      "tagline": "数字が威力になる",
+      "description": "1.6秒ごとに抽選した数字を投げ、命中するとその値だけダメージ。最大999。10以上が約10%、100以上が約1%。数字は緩く追尾する。"
+    }
+  },
+  {
+    "id": "gojo",
+    "zh": {
+      "name": "五条悟",
+      "rules": [
+        "每次撞墙放出一颗会自己反弹的咒力球（三选一随机）",
+        "苍（蓝）：留在场上，靠近敌人时用连线持续吸取，每次 -1",
+        "赫（红）：撞到敌人 -7",
+        "茈（紫）：较少出现、飞得慢，撞到敌人 -15"
+      ],
+      "tagline": "苍、赫、茈"
+    },
+    "en": {
+      "name": "Gojo",
+      "tagline": "Blue, Red, Hollow Purple",
+      "rules": [
+        "Every wall bounce releases a bouncing cursed energy orb (one of three, at random)",
+        "Blue: stays on the field and tethers to a nearby enemy, draining -1 per tick",
+        "Red: hits the enemy for -7",
+        "Hollow Purple: rarer and slower, hits the enemy for -15"
+      ]
+    },
+    "ja": {
+      "name": "五条悟",
+      "tagline": "蒼・赫・茈",
+      "description": "壁に当たると術式の球をランダムに出す。蒼は近くの敵から繰り返し1ずつ吸収。赫は命中で7。まれに出る遅い茈は15ダメージ。"
+    }
+  },
+  {
+    "id": "trapper",
+    "zh": {
+      "name": "陷阱师",
+      "rules": [
+        "每 4.5 秒扔出 3 个带刺的笼子，其中一个扔在敌人前进的路上",
+        "敌人整个进入笼子后就被关住，只能在里面来回弹",
+        "每撞一次笼壁 -1，跑得越快扣得越多",
+        "笼子持续 3 秒后一起消失"
+      ],
+      "tagline": "进了笼子就别想出来"
+    },
+    "en": {
+      "name": "Trapper",
+      "tagline": "Once caged, never free",
+      "rules": [
+        "Every 4.5s throws 3 spiked cages, one of them into the enemy's path",
+        "An enemy fully inside a cage is trapped and can only bounce around within it",
+        "Each hit on the cage wall deals -1; the faster it moves, the more HP it loses",
+        "All cages vanish together after 3s"
+      ]
+    },
+    "ja": {
+      "name": "罠師",
+      "tagline": "トゲの檻",
+      "description": "4.5秒ごとに檻を3個投げ、1個は敵の進路に置く。完全に中へ入ると閉じ込められ、檻の壁に当たるたびに1ダメージ。檻は3秒で消える。"
+    }
+  },
+  {
+    "id": "laserV3",
+    "zh": {
+      "name": "激光 V3",
+      "rules": [
+        "每次撞墙在撞击点装一座激光炮台",
+        "每座炮台每 0.75 秒朝对面墙射一道贯穿全场的光束",
+        "被光束扫到 -1，开火前有淡红色预警线",
+        "炮台会一直保留（最多 24 座）"
+      ],
+      "tagline": "墙上全是炮台"
+    },
+    "en": {
+      "name": "Laser V3",
+      "tagline": "Turrets on every wall",
+      "rules": [
+        "Every wall bounce mounts a laser turret at the impact point",
+        "Every 0.75s each turret fires a beam across the whole arena at the opposite wall",
+        "A beam hit deals -1; a faint red warning line shows before it fires",
+        "Turrets stay for good (up to 24)"
+      ]
+    },
+    "ja": {
+      "name": "レーザー V3",
+      "tagline": "壁に砲台を設置",
+      "description": "壁に当たると砲台を設置。0.75秒ごとに反対の壁までレーザーを撃ち、命中で1ダメージ。発射前に予告線が出る。最大24基。"
+    }
+  },
+  {
+    "id": "blackHole",
+    "zh": {
+      "name": "黑洞",
+      "rules": [
+        "大约每 1.5 秒在场地随机位置打开一个小黑洞",
+        "敌人中心进入黑洞后被引力困住，只能绕着中心打转",
+        "被困期间每 0.75 秒 -5，多个黑洞可叠加",
+        "黑洞 3.5 秒后坍缩，敌人才能逃脱"
+      ],
+      "tagline": "掉进去就出不来"
+    },
+    "en": {
+      "name": "Black Hole",
+      "tagline": "What falls in stays in",
+      "rules": [
+        "Roughly every 1.5s opens a small black hole at a random spot",
+        "Once the enemy's center enters a hole, gravity traps it, circling the center",
+        "While trapped: -5 every 0.75s; multiple holes stack",
+        "Only when the hole collapses after 3.5s can the enemy escape"
+      ]
+    },
+    "ja": {
+      "name": "ブラックホール",
+      "tagline": "重力で拘束",
+      "description": "約1.5秒ごとに場内に発生。敵の中心が入ると軌道上に拘束し、0.75秒ごとに5ダメージ。複数なら重なる。3.5秒で消滅。"
+    }
+  },
+  {
+    "id": "orbit",
+    "zh": {
+      "name": "轨道",
+      "rules": [
+        "每 0.9 秒长出一颗小球，绕着本体公转",
+        "由内到外填满 4 圈轨道（每圈 1、3、5、7 颗，最多 16 颗）",
+        "每圈转速不同，越靠内转得越快",
+        "小球撞到敌人 -3 并消失，之后会慢慢补回来"
+      ],
+      "tagline": "自带一个小太阳系"
+    },
+    "en": {
+      "name": "Orbit",
+      "tagline": "Comes with its own solar system",
+      "rules": [
+        "Every 0.9s grows a small orb that orbits the ball",
+        "Fills 4 rings from the inside out (1, 3, 5, 7 orbs per ring, up to 16)",
+        "Each ring spins at its own speed; inner rings spin faster",
+        "An orb that hits the enemy deals -3 and vanishes, slowly regrowing later"
+      ]
+    },
+    "ja": {
+      "name": "軌道",
+      "tagline": "小さな太陽系",
+      "description": "0.9秒ごとに衛星を補充。内側から1・3・5・7個の4軌道を埋め、内側ほど速く回る。敵に当たると3ダメージを与えて消える。"
+    }
+  },
+  {
+    "id": "tornado",
+    "zh": {
+      "name": "飓风",
+      "rules": [
+        "每 2.7 秒在身后留下一个龙卷风",
+        "龙卷风会慢慢追向敌人，碰到就把敌人卷进风眼",
+        "被卷住约 1.8 秒，期间 4 次 -2，之后龙卷风消散",
+        "没卷到人的龙卷风会在场上游荡一段时间"
+      ],
+      "tagline": "风会一直追着你"
+    },
+    "en": {
+      "name": "Tornado",
+      "tagline": "The wind keeps chasing you",
+      "rules": [
+        "Every 2.7s leaves a tornado behind it",
+        "Tornadoes slowly chase the enemy and suck it into the eye on contact",
+        "Caught for about 1.8s, taking -2 4 times, then the tornado dissipates",
+        "Tornadoes that catch no one wander the arena for a while"
+      ]
+    },
+    "ja": {
+      "name": "竜巻",
+      "tagline": "風が敵を追う",
+      "description": "2.7秒ごとに背後へ竜巻を残す。敵を追い、捕らえると約1.8秒間に2ダメージを4回与えて消える。"
+    }
+  },
+  {
+    "id": "acid",
+    "zh": {
+      "name": "强酸",
+      "rules": [
+        "每 0.9 秒往身后吐一滩强酸",
+        "敌人碰到酸液就被腐蚀：每 0.5 秒 -2，离开后还会再烧约 0.5 秒",
+        "同时踩着好几滩会成倍叠加（最多 2 倍）",
+        "酸液一直留在场上（最多 12 滩），自己不受影响"
+      ],
+      "tagline": "走过的地方寸草不生"
+    },
+    "en": {
+      "name": "Acid",
+      "tagline": "Nothing grows where it has been",
+      "rules": [
+        "Every 0.9s spits a pool of acid behind it",
+        "Acid corrodes the enemy on contact: -2 every 0.5s, still burning about 0.5s after leaving",
+        "Standing in several pools multiplies the damage (up to 2×)",
+        "Acid stays on the field (up to 12 pools) and never affects itself"
+      ]
+    },
+    "ja": {
+      "name": "強酸",
+      "tagline": "溶かす足跡",
+      "description": "0.9秒ごとに酸だまりを残す。敵は0.5秒ごとに2ダメージ。離れても約0.5秒は燃え続ける。重なると最大2倍。最大12か所。"
+    }
+  },
+  {
+    "id": "zeus",
+    "zh": {
+      "name": "宙斯",
+      "rules": [
+        "每 4 秒在身边标出 3 个落雷点，标记会慢慢飘向敌人",
+        "0.75 秒后从自身劈出 3 道闪电打到标记上",
+        "每道闪电或落点爆炸波及敌人 -10，三道可以同时命中",
+        "本体没有其他攻击"
+      ],
+      "tagline": "天降神罚"
+    },
+    "en": {
+      "name": "Zeus",
+      "tagline": "Wrath from the heavens",
+      "rules": [
+        "Every 4s marks 3 strike points nearby; the marks slowly drift toward the enemy",
+        "After 0.75s, 3 lightning bolts arc from the ball onto the marks",
+        "Each bolt or impact blast deals -10 to the enemy; all three can hit at once",
+        "The ball itself has no other attack"
+      ]
+    },
+    "ja": {
+      "name": "ゼウス",
+      "tagline": "三本の雷",
+      "description": "4秒ごとに3地点を印し、敵へ移動させる。0.75秒後に雷を落とす。光路または爆風が当たると各10ダメージ。3本とも命中可能。"
+    }
+  },
+  {
+    "id": "duplicator",
+    "zh": {
+      "name": "复制者",
+      "rules": [
+        "本体没有武器",
+        "每 8 秒在全场随机位置召唤 4 个持匕首的分身",
+        "分身追着敌人扎，每下 -2",
+        "分身只有 5 点生命，每秒掉 1，几秒后自行消散"
+      ],
+      "tagline": "以多欺少"
+    },
+    "en": {
+      "name": "Duplicator",
+      "tagline": "Strength in numbers",
+      "rules": [
+        "The ball itself has no weapon",
+        "Every 8s summons 4 dagger-wielding clones at random spots across the arena",
+        "Clones chase and stab the enemy, -2 per stab",
+        "Clones have only 5 HP, lose 1 per second, and fade away after a few seconds"
+      ]
+    },
+    "ja": {
+      "name": "分身使い",
+      "tagline": "短命の援軍",
+      "description": "8秒ごとに短剣を持つ分身を4体召喚。分身は敵を追って1撃2ダメージ。体力は5で、毎秒1ずつ減る。本体に武器はない。"
+    }
+  },
+  {
+    "id": "glass",
+    "zh": {
+      "name": "玻璃渣",
+      "rules": [
+        "每次撞墙在墙边洒下 2~5 片碎玻璃",
+        "敌人每碾过一片 -2，碎片随之消失",
+        "碎片会一直留在场上（最多 60 片）",
+        "自己碾过碎片不受伤"
+      ],
+      "tagline": "一路碎一路扎"
+    },
+    "en": {
+      "name": "Glass",
+      "tagline": "Leaves broken glass everywhere",
+      "rules": [
+        "Every wall bounce scatters 2–5 glass shards along the wall",
+        "Each shard the enemy rolls over deals -2 and breaks",
+        "Shards stay on the field (up to 60)",
+        "Rolling over its own shards does no harm"
+      ]
+    },
+    "ja": {
+      "name": "割れガラス",
+      "tagline": "壁際の破片",
+      "description": "壁に当たるたびに破片を2～5枚まく。敵が踏むと2ダメージを与え、破片は消える。最大60枚。自分は傷つかない。"
+    }
+  },
+  {
+    "id": "mimic",
+    "zh": {
+      "name": "模仿者",
+      "rules": [
+        "自己没有武器：随机抽取一名其他角色，变身 12 秒并使用它的全部能力",
+        "变身期间造成的伤害 ×1.5",
+        "变身结束后恢复原形 0.5 秒，再抽下一个",
+        "被定身或缴械时无法变身；血量一直保留"
+      ],
+      "tagline": "你会的我都会"
+    },
+    "en": {
+      "name": "Mimic",
+      "tagline": "Anything you can do, I can do",
+      "rules": [
+        "No weapon of its own: becomes a random other character for 12s, with all its abilities",
+        "Damage dealt while transformed ×1.5",
+        "After each form it reverts for 0.5s, then draws the next",
+        "Can't transform while rooted or disarmed; HP always carries over"
+      ]
+    },
+    "ja": {
+      "name": "ものまね",
+      "tagline": "他の球に変身",
+      "description": "他の球に12秒間変身し、その能力で与えるダメージが1.5倍になる。0.5秒だけ元の姿に戻って再抽選。拘束・武装解除中は変身できない。"
+    }
+  },
+  {
+    "id": "flamethrower",
+    "zh": {
+      "name": "纵火犯",
+      "rules": [
+        "双管喷火器始终对准敌人，进入射程就持续喷火",
+        "贴近时每 0.25 秒 -1，火焰末端每 0.55 秒 -1",
+        "被烧到会着火：离开火焰后每 0.5 秒 -1，最多烧 2.5 秒",
+        "不减速也不击退，被缴械时停火"
+      ],
+      "tagline": "离得越近烧得越旺"
+    },
+    "en": {
+      "name": "Flamethrower",
+      "tagline": "The closer you get, the hotter it burns",
+      "rules": [
+        "Twin-barrel flamethrower always aims at the enemy and sprays fire whenever it's in range",
+        "Up close -1 every 0.25s; at the flame's tip -1 every 0.55s",
+        "Burned enemies catch fire: after leaving the flames, -1 every 0.5s for up to 2.5s",
+        "No slow and no knockback; stops firing while disarmed"
+      ]
+    },
+    "ja": {
+      "name": "火炎放射",
+      "tagline": "近距離ほど強力",
+      "description": "射程内の敵を狙い続け、近くでは0.25秒、先端では0.55秒ごとに1ダメージ。離れても最大2.5秒間、0.5秒ごとに1ダメージ。"
+    }
+  },
+  {
+    "id": "quicksand",
+    "zh": {
+      "name": "流沙",
+      "rules": [
+        "每 2.5 秒往敌人前进的方向扔一团沙，落地变成流沙坑",
+        "流沙坑持续 2.2 秒，场上最多 2 个",
+        "陷进流沙的敌人速度降到 20%，而且无法攻击",
+        "在流沙里每 0.3 秒 -2，自己不受影响"
+      ],
+      "tagline": "越挣扎陷得越深"
+    },
+    "en": {
+      "name": "Quicksand",
+      "tagline": "Struggle and you sink deeper",
+      "rules": [
+        "Every 2.5s throws a clump of sand ahead of the enemy that lands as a quicksand pit",
+        "Pits last 2.2s, up to 2 on the field",
+        "An enemy caught in quicksand drops to 20% speed and can't attack",
+        "Inside quicksand: -2 every 0.3s; it never affects itself"
+      ]
+    },
+    "ja": {
+      "name": "流砂",
+      "tagline": "足元を奪う",
+      "description": "2.5秒ごとに敵の進路へ砂を投げる。流砂は2.2秒続き、最大2か所。敵の速度が20%になり攻撃不能。0.3秒ごとに2ダメージ。"
+    }
+  },
+  {
+    "id": "volcano",
+    "zh": {
+      "name": "火山",
+      "rules": [
+        "每约 8 秒停下 5 秒原地喷发，7 道岩浆裂缝延伸到场边",
+        "岩浆持续约 3.4 秒，敌人碰到每 0.5 秒 -3，速度降到 15%",
+        "离开岩浆后继续灼烧 3 次，每 1 秒 -2",
+        "被减速会推迟喷发，本体撞人没有伤害"
+      ],
+      "tagline": "原地爆发，岩浆遍地"
+    },
+    "en": {
+      "name": "Volcano",
+      "tagline": "Erupts in place, lava everywhere",
+      "rules": [
+        "About every 8s it stops for 5s to erupt; 7 lava fissures run to the edges",
+        "Lava lasts about 3.4s; touching it deals -3 every 0.5s and slows the enemy to 15%",
+        "After leaving the lava the enemy keeps burning 3 times, -2 every 1s",
+        "Being slowed delays the eruption; body contact deals no damage"
+      ]
+    },
+    "ja": {
+      "name": "火山",
+      "tagline": "七筋の溶岩",
+      "description": "約8秒ごとに5秒静止して噴火。7筋の溶岩は約3.4秒残る。接触で速度15%、0.5秒ごとに3ダメージ。離れても毎秒2ダメージを3回。"
+    }
+  },
+  {
+    "id": "assassin",
+    "zh": {
+      "name": "刺客",
+      "rules": [
+        "一把长剑从中心向外伸出，顺时针不停旋转",
+        "剑刃扫中敌人 -5，同一目标每 0.25 秒最多一次",
+        "转速（初始 700°/秒）和移动速度随时间不断增长，最高 2.5 倍",
+        "被缴械或定身时长剑停转，无法伤人"
+      ],
+      "tagline": "越转越快的剑"
+    },
+    "en": {
+      "name": "Assassin",
+      "tagline": "A blade that spins ever faster",
+      "rules": [
+        "A long sword extends from the center, spinning clockwise nonstop",
+        "Blade hits for -5; at most once per 0.25s per target",
+        "Spin speed (starting at 700°/s) and movement speed keep growing, up to 2.5×",
+        "While disarmed or rooted the sword stops spinning and deals no damage"
+      ]
+    },
+    "ja": {
+      "name": "暗殺者",
+      "tagline": "加速する回転剣",
+      "description": "時計回りの剣で5ダメージ。同じ敵に0.25秒ごとに命中可能。初速は毎秒700度。剣と移動速度は最大2.5倍。拘束・武装解除で停止。"
+    }
+  },
+  {
+    "id": "frost",
+    "zh": {
+      "name": "冰霜",
+      "rules": [
+        "走过的地方留下一条冰晶路，持续 3.4 秒",
+        "敌人踏上冰路就会被冻住：逐渐停下并被缴械",
+        "待在冰路上每 0.5 秒 -2",
+        "自己不受冰路影响，撞击没有伤害"
+      ],
+      "tagline": "踩上冰路就别想走"
+    },
+    "en": {
+      "name": "Frost",
+      "tagline": "Step on the ice and you're stuck",
+      "rules": [
+        "Leaves a trail of ice crystals that lasts 3.4s",
+        "An enemy on the ice trail freezes: it gradually stops and is disarmed",
+        "While on the ice: -2 every 0.5s",
+        "Unaffected by its own ice; collisions deal no damage"
+      ]
+    },
+    "ja": {
+      "name": "霜",
+      "tagline": "凍りつく軌跡",
+      "description": "移動先に3.4秒残る氷の道を作る。敵が踏むと徐々に停止し、武器を封じられる。道にいる間は0.5秒ごとに2ダメージ。"
+    }
+  },
+  {
+    "id": "spear",
+    "zh": {
+      "name": "长矛",
+      "rules": [
+        "一杆长矛始终朝着前进方向，矛尖在前",
+        "矛尖刺中敌人造成伤害并把它顶飞，同一目标每 0.5 秒最多一次",
+        "伤害随时间增长：9 + 0.3 × 战斗秒数",
+        "移动速度随时间增长，最高 2.5 倍"
+      ],
+      "tagline": "越冲越快，越刺越疼"
+    },
+    "en": {
+      "name": "Spear",
+      "tagline": "Charges faster, stabs harder",
+      "rules": [
+        "A spear always points in the direction of travel, tip first",
+        "The tip damages the enemy and knocks it flying; at most once per 0.5s per target",
+        "Damage grows over time: 9 + 0.3 × seconds elapsed",
+        "Movement speed grows over time, up to 2.5×"
+      ]
+    },
+    "ja": {
+      "name": "槍",
+      "tagline": "加速する突き",
+      "description": "進行方向に構えた穂先で突き飛ばす。同じ敵には0.5秒ごとに命中可能。威力は9＋戦闘秒数×0.3。移動速度は最大2.5倍。"
+    }
+  },
+  {
+    "id": "necromancer",
+    "zh": {
+      "name": "死灵巫师",
+      "rules": [
+        "本体没有攻击，每 1.1 秒在身边召唤一个骷髅弓箭手（最多 8 个）",
+        "召唤间隔随战斗时间越来越短，最快 0.5 秒一个",
+        "骷髅只存在 4.5 秒，一边乱飘一边每 1 秒朝敌人射一箭",
+        "每支箭命中 -1"
+      ],
+      "tagline": "骷髅大军"
+    },
+    "en": {
+      "name": "Necromancer",
+      "tagline": "Rise, skeleton army",
+      "rules": [
+        "The ball itself has no attack; every 1.1s it summons a skeleton archer nearby (up to 8)",
+        "The summon interval shrinks as the battle goes on, down to one every 0.5s",
+        "Skeletons last only 4.5s, drifting around and shooting an arrow at the enemy every 1s",
+        "Each arrow hits for -1"
+      ]
+    },
+    "ja": {
+      "name": "死霊術師",
+      "tagline": "骸骨の弓兵",
+      "description": "1.1秒ごとに骸骨を召喚。次第に間隔が縮まり最短0.5秒。最大8体。弓兵は4.5秒生き、毎秒1本の矢を撃つ。命中で1ダメージ。"
+    }
+  },
+  {
+    "id": "boomerang",
+    "zh": {
+      "name": "回旋镖",
+      "rules": [
+        "一只回旋镖绕着本体旋转，碰到敌人也会造成伤害（被缴械时转着的不伤人）",
+        "每隔 1.5 秒朝敌人掷出，画一个来回的弧线飞回本体（约 1.3 秒）",
+        "命中敌人 -10，回旋镖直接穿过",
+        "去程和回程都能打中，一次投掷可以命中两下"
+      ],
+      "tagline": "去了还会回来"
+    },
+    "en": {
+      "name": "Boomerang",
+      "tagline": "What goes around comes around",
+      "rules": [
+        "A boomerang circles the ball and hurts the enemy on contact too (not while disarmed)",
+        "Every 1.5s it is thrown at the enemy, arcing out and back to the ball (about 1.3s)",
+        "Hits the enemy for -10 and passes straight through",
+        "Can hit on the way out and on the way back: two hits per throw"
+      ]
+    },
+    "ja": {
+      "name": "ブーメラン",
+      "tagline": "往復する刃",
+      "description": "周囲を回る刃を1.5秒ごとに投げる。約1.3秒で弧を描いて戻り、敵を貫いて10ダメージ。往路と復路で1回ずつ命中できる。"
+    }
+  },
+  {
+    "id": "trident",
+    "zh": {
+      "name": "三叉戟",
+      "rules": [
+        "三叉戟悬在身旁，每 3.3 秒对准敌人当前位置掷出一次",
+        "直线飞行，最远 420，命中敌人 -14",
+        "命中后插在敌人身上 0.35 秒，再飞回主人身边",
+        "只瞄准不追踪，敌人走位就能躲开"
+      ],
+      "tagline": "一戟穿心"
+    },
+    "en": {
+      "name": "Trident",
+      "tagline": "Straight through the heart",
+      "rules": [
+        "Hovers beside the ball; every 3.3s it is hurled at the enemy's current position",
+        "Flies in a straight line (max range 420); a hit deals -14",
+        "On a hit it sticks in the enemy for 0.35s, then flies back to its owner",
+        "Aimed, not homing: the enemy can dodge by moving"
+      ]
+    },
+    "ja": {
+      "name": "三つ又の槍",
+      "tagline": "直線の一撃",
+      "description": "3.3秒ごとに敵の現在地へ投げる。飛距離は最大420、命中で14ダメージ。0.35秒刺さった後に戻る。追尾しない。"
+    }
+  },
+  {
+    "id": "disco",
+    "zh": {
+      "name": "迪斯科",
+      "rules": [
+        "每 4 秒向四周射出 5 道彩虹光棒，命中 -2",
+        "被光棒或舞池打中会持续掉血：每 0.55 秒 -1，共 2 次（重复命中只刷新不叠加）",
+        "每 10.5 秒全场变成 3×3 数字舞池，格子上随机写着 1～5",
+        "敌人每踩进一个格子就扣格子上的数字，跨在几格之间会同时触发，自己不受影响"
+      ],
+      "tagline": "全场一起蹦迪"
+    },
+    "en": {
+      "name": "Disco Ball",
+      "tagline": "Everybody on the dance floor",
+      "rules": [
+        "Every 4s fires 5 rainbow light bars in all directions, -2 per hit",
+        "Hits from light bars or the dance floor deal damage over time: -1 every 0.55s, 2 times (repeat hits refresh, not stack)",
+        "Every 10.5s the arena becomes a 3×3 number dance floor, each tile showing a random 1–5",
+        "Each tile the enemy steps into deals its number; straddling tiles triggers them all; it never affects itself"
+      ]
+    },
+    "ja": {
+      "name": "ディスコ",
+      "tagline": "数字のダンスフロア",
+      "description": "4秒ごとに光棒5本を放ち、各2ダメージ。命中後は0.55秒ごとに1ダメージを2回。10.5秒ごとに3×3の床が現れ、踏んだマスの数字（1～5）だけ敵にダメージ。"
+    }
+  },
+  {
+    "id": "frog",
+    "zh": {
+      "name": "青蛙",
+      "rules": [
+        "敌人进入 8.5 个身位内时吐出舌头（冷却 2.5 秒）",
+        "舌头命中 -3，并把敌人往回拖，拖拽中每 0.26 秒 -3",
+        "拖到嘴边后整个吞下 0.6 秒，再朝随机方向吐出去",
+        "本体碰撞没有伤害"
+      ],
+      "tagline": "舌头一卷，一口吞下"
+    },
+    "en": {
+      "name": "Frog",
+      "tagline": "One flick of the tongue, one gulp",
+      "rules": [
+        "Flicks its tongue when the enemy is within 8.5 ball widths (2.5s cooldown)",
+        "A tongue hit deals -3 and drags the enemy back, -3 every 0.26s while pulling",
+        "Once at its mouth, the enemy is swallowed whole for 0.6s, then spat out in a random direction",
+        "Body collisions deal no damage"
+      ]
+    },
+    "ja": {
+      "name": "カエル",
+      "tagline": "舌でのみ込む",
+      "description": "8.5体分の範囲内で舌を伸ばす。命中で3、引き寄せ中は0.26秒ごとに3ダメージ。0.6秒のみ込んでから吐き出す。再使用は2.5秒後。"
+    }
+  },
+  {
+    "id": "magnet",
+    "zh": {
+      "name": "磁铁",
+      "rules": [
+        "每 1.6 秒在身边放下一根条形磁铁（场上最多 8 根）",
+        "磁铁会互相吸引，6 个身位内的两根会滑到一起；落单的磁铁慢慢飘向敌人",
+        "两根磁铁吸在一起 0.8 秒后爆炸",
+        "爆炸中心最高 -24，离得越远伤害越低（每个身位少 2）"
+      ],
+      "tagline": "异极相吸，一碰就炸"
+    },
+    "en": {
+      "name": "Magnet",
+      "tagline": "Opposites attract, then explode",
+      "rules": [
+        "Every 1.6s drops a bar magnet nearby (up to 8 on the field)",
+        "Magnets attract: two within 6 ball widths slide together; lone magnets slowly drift toward the enemy",
+        "Two joined magnets explode after 0.8s",
+        "Up to -24 at the blast center, less with distance (2 less per ball width)"
+      ]
+    },
+    "ja": {
+      "name": "磁石",
+      "tagline": "引き合って爆発",
+      "description": "1.6秒ごとに磁石を置く。最大8本。6体分以内の磁石が引き合い、くっついて0.8秒後に爆発。中心で24ダメージ、1体分離れるごとに2減る。"
+    }
+  },
+  {
+    "id": "cannon",
+    "zh": {
+      "name": "大炮",
+      "rules": [
+        "炮管平时跟着前进方向转，开炮前一刻才转向敌人，预判它的走位瞄准",
+        "每发炮弹直线飞行，命中 -9，撞墙即消失",
+        "开炮间隔从 2.9 秒起，10 秒内逐渐缩短到 2 秒",
+        "炮管提前 0.5 秒开始瞄准，躲开就打空"
+      ],
+      "tagline": "瞄准，开炮！"
+    },
+    "en": {
+      "name": "Cannon",
+      "tagline": "Ready, aim, fire!",
+      "rules": [
+        "The barrel follows its direction of travel, turning to the enemy just before firing and leading its movement",
+        "Each shell flies straight, hits for -9, and vanishes on hitting a wall",
+        "Fire interval starts at 2.9s and shrinks to 2s over 10s",
+        "The barrel starts aiming 0.5s early; dodge it and the shot misses"
+      ]
+    },
+    "ja": {
+      "name": "大砲",
+      "tagline": "進路を先読み",
+      "description": "発射0.5秒前に敵の進路へ照準を合わせる。砲弾は直進し、命中で9ダメージ。壁で消える。発射間隔は10秒間で2.9秒から2秒まで短縮。"
+    }
+  },
+  {
+    "id": "clone",
+    "zh": {
+      "name": "克隆",
+      "rules": [
+        "每 1.5 秒在原地留下一个半透明分身（最多 4 个）",
+        "分身一动不动，一直留到被触发为止",
+        "敌人碰到分身就会引爆它 -9，并像撞到球一样被弹开",
+        "本体没有其他攻击"
+      ],
+      "tagline": "到处都是我的影子"
+    },
+    "en": {
+      "name": "Clone",
+      "tagline": "My shadows are everywhere",
+      "rules": [
+        "Every 1.5s leaves a translucent clone where it stands (up to 4)",
+        "Clones never move and stay until triggered",
+        "An enemy touching a clone detonates it for -9 and bounces off as if hitting a ball",
+        "The ball itself has no other attack"
+      ]
+    },
+    "ja": {
+      "name": "クローン",
+      "tagline": "触れると爆発",
+      "description": "1.5秒ごとに静止した半透明の分身を残す。最大4体。敵が触れると爆発し、9ダメージとノックバック。本体には他の攻撃がない。"
+    }
+  },
+  {
+    "id": "cutter",
+    "zh": {
+      "name": "切割者",
+      "rules": [
+        "两次撞墙之间飞过的路线变成一道切割线（最多同时 3 道）",
+        "切割线把场地分成两块，较小的那块变成危险区，持续 4.5 秒",
+        "敌人待在危险区里每 0.4 秒 -3，叠在两块以上时加快到每 0.3 秒",
+        "自己不受危险区影响"
+      ],
+      "tagline": "一刀把场地切开"
+    },
+    "en": {
+      "name": "Cutter",
+      "tagline": "Slices the arena in two",
+      "rules": [
+        "The path flown between two wall bounces becomes a cut line (up to 3 at once)",
+        "Each cut splits the arena in two; the smaller part becomes a danger zone for 4.5s",
+        "Enemy in a danger zone: -3 every 0.4s, sped up to every 0.3s where two or more overlap",
+        "Unaffected by its own danger zones"
+      ]
+    },
+    "ja": {
+      "name": "カッター",
+      "tagline": "場を切り分ける",
+      "description": "壁から壁への軌跡で場を2分。狭い側が4.5秒間危険地帯になる。0.4秒ごとに3ダメージ、重複時は0.3秒ごと。線は最大3本。"
+    }
+  },
+  {
+    "id": "blasters",
+    "zh": {
+      "name": "蒙犽",
+      "rules": [
+        "两侧各挂一把枪，枪口带一点延迟跟着敌人转",
+        "每轮连射 2.2 秒，每把枪每 0.13 秒打一发",
+        "每颗子弹命中 -2，撞墙即消失",
+        "打完一轮要换弹 4.3 秒，期间不能开火"
+      ],
+      "tagline": "双枪齐射，火力压制"
+    },
+    "en": {
+      "name": "Blasters",
+      "tagline": "Twin guns, suppressive fire",
+      "rules": [
+        "A gun hangs on each side, tracking the enemy with a slight delay",
+        "Each burst lasts 2.2s, with each gun firing every 0.13s",
+        "Each bullet hits for -2 and vanishes on hitting a wall",
+        "After each burst it reloads for 4.3s and can't fire"
+      ]
+    },
+    "ja": {
+      "name": "双銃使い",
+      "tagline": "二丁で連射",
+      "description": "左右の銃が少し遅れて敵を追う。2.2秒間、各銃から0.13秒ごとに1発。命中で2ダメージ。連射後は4.3秒かけて装填する。"
+    }
+  },
+  {
+    "id": "spike",
+    "zh": {
+      "name": "铁刺",
+      "rules": [
+        "每次撞墙，0.65 秒后会在撞击点长出一根永久钢刺",
+        "敌人碰到钢刺 -5，铁刺自己碰到也会被扎 -1",
+        "同一根刺对同一个球每 0.4 秒最多扎一次",
+        "钢刺不阻挡移动，最多保留 30 根（满了拔掉最旧的）"
+      ],
+      "tagline": "小心，别扎到自己"
+    },
+    "en": {
+      "name": "Spike",
+      "tagline": "Careful, don't prick yourself",
+      "rules": [
+        "0.65s after each wall bounce, a permanent steel spike grows at the impact point",
+        "Touching a spike deals -5 to the enemy; Spike itself takes -1 on contact too",
+        "Each spike pricks the same ball at most once per 0.4s",
+        "Spikes don't block movement; up to 30 are kept (the oldest is removed when full)"
+      ]
+    },
+    "ja": {
+      "name": "鉄のトゲ",
+      "tagline": "自分にも刺さる",
+      "description": "壁に当たると0.65秒後に鉄のトゲが生える。敵に5、自分に1ダメージ。同じトゲの命中は0.4秒に1回。古い順に消え、最大30本。"
+    }
+  },
+  {
+    "id": "sonic",
+    "zh": {
+      "name": "音波",
+      "rules": [
+        "每 1.15 秒在原地发出一次声波，一次 5 圈",
+        "声波环向外扩散，最远到 5.5 个球半径",
+        "每圈扫过敌人时命中一次，造成 2–3 伤害",
+        "离声源越近伤害越高，没有击退"
+      ],
+      "tagline": "一圈一圈震碎你"
+    },
+    "en": {
+      "name": "Sonic",
+      "tagline": "Shakes you apart, ring by ring",
+      "rules": [
+        "Every 1.15s emits a sound pulse of 5 rings where it stands",
+        "Rings spread outward up to 5.5 ball radii",
+        "Each ring hits the enemy once as it sweeps past, dealing 2–3 damage",
+        "Closer to the source means more damage; no knockback"
+      ]
+    },
+    "ja": {
+      "name": "音波",
+      "tagline": "広がる五つの輪",
+      "description": "1.15秒ごとに5つの音波を放つ。球の半径5.5個分まで広がり、各輪が敵を1回攻撃。近さに応じて2～3ダメージ。"
+    }
+  },
+  {
+    "id": "saw",
+    "zh": {
+      "name": "铁锯",
+      "rules": [
+        "两片圆锯在本体两侧对称公转，锯片自己也在高速旋转",
+        "锯片切到敌人 -9，每片锯同一目标每 0.35 秒最多一次",
+        "顺时针每秒转 220°，锯片穿墙而过",
+        "本体撞击没有伤害；缴械时锯片照转但切不动"
+      ],
+      "tagline": "两片圆锯，绕身飞旋"
+    },
+    "en": {
+      "name": "Saw",
+      "tagline": "Twin blades whirling around",
+      "rules": [
+        "Two circular saws orbit symmetrically on either side, each spinning at high speed",
+        "A blade hits for -9; each blade hits the same target at most once per 0.35s",
+        "Orbits clockwise at 220°/s; the blades pass through walls",
+        "Body contact deals no damage; while disarmed the blades keep spinning but can't cut"
+      ]
+    },
+    "ja": {
+      "name": "丸ノコ",
+      "tagline": "二枚の回転刃",
+      "description": "毎秒220度で周回する2枚の刃で切る。1枚につき0.35秒に1回、9ダメージ。壁を通り抜ける。武装解除中は回転しても傷つけられない。"
+    }
+  },
+  {
+    "id": "sawV2",
+    "zh": {
+      "name": "铁锯 V2",
+      "rules": [
+        "锯片收回体内，浑身尖刺高速自转",
+        "本体撞到敌人 -12，同一目标每 0.6 秒最多一次",
+        "撞墙后 0.65 秒内处于蓄力状态，撞击伤害翻倍为 -24",
+        "撞墙时火花四溅，蓄力时身后拖出白色疾风"
+      ],
+      "tagline": "撞墙蓄力，一撞翻倍"
+    },
+    "en": {
+      "name": "Saw V2",
+      "tagline": "Bounce to charge, hit for double",
+      "rules": [
+        "Blades retracted, its spiked body spins at high speed",
+        "Body contact deals -12; at most once per 0.6s per target",
+        "For 0.65s after a wall bounce it is charged, doubling contact damage to -24",
+        "Sparks fly on wall bounces; a white gust trails behind it while charged"
+      ]
+    },
+    "ja": {
+      "name": "丸ノコ V2",
+      "tagline": "壁で力をためる",
+      "description": "体当たりで12ダメージ。同じ敵には0.6秒に1回。壁に当たった直後の0.65秒間は威力が倍の24になる。"
+    }
+  },
+  {
+    "id": "alchemist",
+    "zh": {
+      "name": "药剂师",
+      "rules": [
+        "每 1.6 秒朝敌人随机扔出一瓶药剂，碎成一团药雾（持续 4.5 秒，最多 4 团）",
+        "绿色毒雾：每 0.5 秒 -2，并叠加一层中毒",
+        "红色酸雾：每 0.35 秒 -2",
+        "蓝色冰雾：把敌人冻住，每 0.25 秒 -2；自己不受药雾影响"
+      ],
+      "tagline": "今天想尝哪一瓶？"
+    },
+    "en": {
+      "name": "Alchemist",
+      "tagline": "Which potion will it be today?",
+      "rules": [
+        "Every 1.6s throws a random potion at the enemy that shatters into a cloud (lasts 4.5s, up to 4)",
+        "Green poison cloud: -2 every 0.5s and adds a poison stack",
+        "Red acid cloud: -2 every 0.35s",
+        "Blue frost cloud: freezes the enemy, -2 every 0.25s; clouds never affect itself"
+      ]
+    },
+    "ja": {
+      "name": "薬剤師",
+      "tagline": "三色の薬霧",
+      "description": "1.6秒ごとに瓶を投げ、4.5秒残る霧を作る。最大4か所。緑は0.5秒ごとに2と毒、赤は0.35秒ごとに2、青は凍結と0.25秒ごとに2ダメージ。"
+    }
+  },
+  {
+    "id": "meteor",
+    "zh": {
+      "name": "星陨",
+      "rules": [
+        "每 5±1 秒召唤一次流星雨，1 秒后从场外连续飞来 3 颗陨石",
+        "每颗陨石瞄准敌人发射那一刻的位置，直线飞行后落地爆炸",
+        "爆炸波及敌人 -3~11，陨石越大伤害越高",
+        "爆炸半径约 1.5 个球半径，会把敌人震开"
+      ],
+      "tagline": "天降流星雨"
+    },
+    "en": {
+      "name": "Meteor",
+      "tagline": "Meteor shower incoming",
+      "rules": [
+        "Every 5±1s calls a meteor shower; 1s later 3 meteors fly in from off-screen",
+        "Each meteor aims where the enemy was at launch, flies straight, and explodes on landing",
+        "Blasts deal -3–11 to the enemy; bigger meteors hit harder",
+        "Blast radius is about 1.5 ball radii and knocks the enemy back"
+      ]
+    },
+    "ja": {
+      "name": "流星",
+      "tagline": "空からの爆撃",
+      "description": "約4～6秒ごとに予告し、1秒後から隕石3個が飛来。発射時の敵の位置に落ち、大きさに応じて3～11ダメージ。爆風で敵を押し出す。"
+    }
+  },
+  {
+    "id": "bomber",
+    "zh": {
+      "name": "爆破者",
+      "rules": [
+        "每 3 秒在脚下放一颗定时炸弹（被定身、抓住或缴械时暂停计时）",
+        "炸弹 4 秒后爆炸，场上最多同时 2 颗",
+        "爆炸波及全场：离得越近伤害越高，最多 -30，最远也有 -6",
+        "爆炸会把敌人炸飞，但不会伤到自己"
+      ],
+      "tagline": "滴答滴答，全场开花"
+    },
+    "en": {
+      "name": "Bomber",
+      "tagline": "Tick, tock, boom",
+      "rules": [
+        "Every 3s plants a time bomb underfoot (the timer pauses while rooted, grabbed or disarmed)",
+        "Bombs explode after 4s, up to 2 on the field at once",
+        "Blasts reach the whole arena: the closer, the more damage, up to -30 and at least -6",
+        "Blasts send the enemy flying but never hurt itself"
+      ]
+    },
+    "ja": {
+      "name": "爆弾魔",
+      "tagline": "距離で変わる爆風",
+      "description": "3秒ごとに爆弾を設置。4秒後に爆発し、全域に6～30ダメージ。近いほど強い。最大2個。拘束・武装解除中は設置までの時間が進まない。"
+    }
+  },
+  {
+    "id": "snowman",
+    "zh": {
+      "name": "雪人",
+      "rules": [
+        "每次撞墙或撞到敌人，都会在碰撞点堆出一个雪人（最多 8 个）",
+        "雪人原地站 3.3 秒后融化，不挡路",
+        "每个雪人每 0.5 秒朝敌人扔一个雪球",
+        "雪球命中 -2，飞到墙边就碎掉"
+      ],
+      "tagline": "走到哪儿堆到哪儿"
+    },
+    "en": {
+      "name": "Snowman",
+      "tagline": "Builds snowmen wherever it goes",
+      "rules": [
+        "Every wall bounce or enemy hit builds a snowman at the impact point (up to 8)",
+        "Snowmen stand for 3.3s, then melt; they don't block movement",
+        "Each snowman throws a snowball at the enemy every 0.5s",
+        "Snowballs hit for -2 and shatter on reaching a wall"
+      ]
+    },
+    "ja": {
+      "name": "雪だるま",
+      "tagline": "雪玉の援護射撃",
+      "description": "壁か敵に当たると雪だるまを置く。最大8体。3.3秒間、その場から0.5秒ごとに雪玉を投げる。命中で2ダメージ。"
+    }
+  },
+  {
+    "id": "virus",
+    "zh": {
+      "name": "病毒",
+      "rules": [
+        "没有武器，只靠身体接触传染（被缴械也照样传染）",
+        "碰到敌人就会感染它：每 0.35 秒 -2，共 13 次（约 4.55 秒）",
+        "感染期间再碰到不会叠加，也不会刷新",
+        "感染结束 1 秒后才能再次传染"
+      ],
+      "tagline": "碰一下就传染"
+    },
+    "en": {
+      "name": "Virus",
+      "tagline": "One touch and it spreads",
+      "rules": [
+        "No weapon; infects by body contact alone (works even while disarmed)",
+        "Touching the enemy infects it: -2 every 0.35s, 13 times (about 4.55s)",
+        "Touching again during an infection neither stacks nor refreshes it",
+        "Can infect again only 1s after an infection ends"
+      ]
+    },
+    "ja": {
+      "name": "ウイルス",
+      "tagline": "触れて感染",
+      "description": "接触で感染させ、0.35秒ごとに2ダメージを13回。感染中の再接触では重複も延長もしない。感染終了から1秒後に再感染可能。"
+    }
+  },
+  {
+    "id": "splitter",
+    "zh": {
+      "name": "裂变",
+      "rules": [
+        "碰到敌人 -5，然后分裂成两块，生命值对半分",
+        "分出的碎片在场上自己弹跳，碰到敌人同样 -5 并继续分裂（最多 7 块）",
+        "碎片分裂 1.0 秒后再相互碰到会重新合体，生命值相加",
+        "所有碎片的生命值加起来归零才算输"
+      ],
+      "tagline": "越打越多"
+    },
+    "en": {
+      "name": "Splitter",
+      "tagline": "Multiplies as it fights",
+      "rules": [
+        "Touching the enemy deals -5, then it splits in two, halving its HP",
+        "Fragments bounce on their own; each touch deals -5 and splits again (up to 7 pieces)",
+        "Fragments that touch each other 1.0s after splitting merge back, adding their HP",
+        "It loses only when the combined HP of all fragments hits zero"
+      ]
+    },
+    "ja": {
+      "name": "分裂球",
+      "tagline": "当たるほど増える",
+      "description": "接触で5ダメージを与え、体力を半分ずつに分けて分裂。最大7体。1秒後から破片同士の接触で再合体する。総体力がゼロで敗北。"
+    }
+  },
+  {
+    "id": "freezer",
+    "zh": {
+      "name": "冰川",
+      "rules": [
+        "持续散发寒气：不论距离，每 0.5 秒让敌人 -1",
+        "每 8.5 秒在场上随机升起 3 根冰柱，持续 4.7 秒",
+        "敌人碰到冰柱立刻 -3，贴着冰柱每 1.0 秒再 -3",
+        "碰到冰柱时速度降到 10%；冰柱不挡路，对自己无效"
+      ],
+      "tagline": "寒气逼人"
+    },
+    "en": {
+      "name": "Freezer",
+      "tagline": "A bone-chilling presence",
+      "rules": [
+        "Constantly radiates cold: -1 to the enemy every 0.5s, at any distance",
+        "Every 8.5s raises 3 ice pillars at random spots, lasting 4.7s",
+        "Touching a pillar deals -3 instantly, then -3 every 1.0s while in contact",
+        "Touching a pillar slows the enemy to 10%; pillars don't block movement or affect itself"
+      ]
+    },
+    "ja": {
+      "name": "氷河",
+      "tagline": "場内を冷やす",
+      "description": "距離に関係なく0.5秒ごとに1ダメージ。8.5秒ごとに氷柱3本が4.7秒間出現。触れると3、接触中は毎秒3ダメージ。速度は10%に低下。"
+    }
+  },
+  {
+    "id": "hive",
+    "zh": {
+      "name": "蜂巢",
+      "rules": [
+        "每 3.2 秒从蜂巢口放出一群蜜蜂",
+        "第一批 5 只，之后每批多 1 只，最多 6 只",
+        "蜜蜂追着敌人蜇，每下 -1",
+        "蜜蜂只活 1.65 秒，场上最多 16 只"
+      ],
+      "tagline": "蜂拥而至"
+    },
+    "en": {
+      "name": "Hive",
+      "tagline": "Here comes the swarm",
+      "rules": [
+        "Every 3.2s releases a swarm of bees from the hive",
+        "First swarm has 5 bees, each later one adds 1, up to 6",
+        "Bees chase and sting the enemy, -1 per sting",
+        "Bees live only 1.65s, up to 16 on the field"
+      ]
+    },
+    "ja": {
+      "name": "蜂の巣",
+      "tagline": "追いかける群れ",
+      "description": "3.2秒ごとに蜂を放つ。最初は5匹、次から6匹。敵を追って1回1ダメージ。寿命は1.65秒、場内に最大16匹。"
+    }
+  },
+  {
+    "id": "rocket",
+    "zh": {
+      "name": "火箭",
+      "rules": [
+        "平时像普通球一样弹跳，火箭头朝着前进方向",
+        "每 3 秒停下蓄力 0.8 秒，把火箭头对准敌人",
+        "随后点火沿瞄准方向高速冲刺 0.45 秒，撞墙即停",
+        "火箭头撞中敌人 -22 并把对方撞飞"
+      ],
+      "tagline": "瞄准，点火！"
+    },
+    "en": {
+      "name": "Rocket",
+      "tagline": "Aim, ignite!",
+      "rules": [
+        "Bounces like a normal ball, its rocket nose pointing in the direction of travel",
+        "Every 3s it stops to charge for 0.8s, aiming its nose at the enemy",
+        "Then ignites and dashes along that line at high speed for 0.45s, stopping at a wall",
+        "The nose hits for -22 and sends the enemy flying"
+      ]
+    },
+    "ja": {
+      "name": "ロケット",
+      "tagline": "狙って点火",
+      "description": "3秒ごとに停止し、0.8秒照準を合わせて0.45秒突進。壁で停止。先端が当たると22ダメージを与えて吹き飛ばす。"
+    }
+  },
+  {
+    "id": "archer",
+    "zh": {
+      "name": "弓箭手",
+      "rules": [
+        "弓始终瞄准敌人当前所在的位置，射出直飞的箭",
+        "每支箭命中 -1，飞到墙上就会折断",
+        "开战约 0.5 秒射出第一箭，起初每 0.45 秒一箭",
+        "0.8 秒后射速越来越快，最终每 0.2 秒一箭，连成箭流"
+      ],
+      "tagline": "箭雨越下越密"
+    },
+    "en": {
+      "name": "Archer",
+      "tagline": "The arrow rain only gets heavier",
+      "rules": [
+        "The bow always aims at the enemy's current position, firing straight arrows",
+        "Each arrow hits for -1 and snaps on hitting a wall",
+        "First arrow about 0.5s into the fight, then one every 0.45s",
+        "After 0.8s the fire rate keeps rising, ending at one every 0.2s: a stream of arrows"
+      ]
+    },
+    "ja": {
+      "name": "弓使い",
+      "tagline": "加速する矢の雨",
+      "description": "敵の現在地へ直線の矢を放つ。各1ダメージ。開始約0.5秒で初弾、その後は0.45秒間隔。0.8秒後から最短0.2秒まで加速。"
+    }
+  },
+  {
+    "id": "knight",
+    "zh": {
+      "name": "骑士",
+      "rules": [
+        "剑与盾轮流切换：持剑 2~8 秒、举盾 1.5~3 秒，开局先拔剑",
+        "持剑：长剑朝敌人方向左右各 80° 来回挥砍，每 0.8 秒一个来回",
+        "剑刃砍中敌人 -6 并把它击飞，同一目标每 0.4 秒最多一次",
+        "举盾：完全免疫伤害，62° 的盾扇朝向敌人，碰到就把它弹开"
+      ],
+      "tagline": "攻守兼备"
+    },
+    "en": {
+      "name": "Knight",
+      "tagline": "Sword to strike, shield to guard",
+      "rules": [
+        "Alternates sword and shield: sword for 2–8s, shield for 1.5–3s; starts with the sword",
+        "Sword: swings 80° to each side of the enemy direction, one full swing every 0.8s",
+        "Blade hits for -6 and knocks the enemy flying; at most once per 0.4s per target",
+        "Shield: fully immune to damage; a 62° shield fan faces the enemy and bounces it away on contact"
+      ]
+    },
+    "ja": {
+      "name": "騎士",
+      "tagline": "剣と盾を交代",
+      "description": "剣を2～8秒、盾を1.5～3秒使う。剣は左右80度を0.8秒で往復し、命中で6ダメージ。盾の間は無敵で、正面62度の範囲で敵を弾く。"
+    }
+  },
+  {
+    "id": "snake",
+    "zh": {
+      "name": "蟒蛇",
+      "rules": [
+        "身后拖着 3 节身体，每 5 秒长出一节（最多 12 节）",
+        "身体的每一节碰到敌人都会 -4，好几节可以同时咬",
+        "同一节每 0.4 秒最多咬一次",
+        "身体不挡路，敌人能直接穿过；蛇头本身没有伤害"
+      ],
+      "tagline": "越长越难躲"
+    },
+    "en": {
+      "name": "Snake",
+      "tagline": "Grows longer, gets harder to dodge",
+      "rules": [
+        "Trails 3 body segments, growing one every 5s (up to 12)",
+        "Every segment that touches the enemy deals -4; several can bite at once",
+        "Each segment bites at most once per 0.4s",
+        "The body doesn't block movement, so the enemy passes through; the head deals no damage"
+      ]
+    },
+    "ja": {
+      "name": "大蛇",
+      "tagline": "長くなる胴体",
+      "description": "胴体は最初3節。5秒ごとに1節ずつ最大12節まで伸びる。各節は0.4秒に1回、4ダメージ。複数の節が同時に当たる。頭に攻撃力はない。"
+    }
+  },
+  {
+    "id": "apple",
+    "zh": {
+      "name": "小苹果儿",
+      "rules": [
+        "每 1.1 秒往随机方向扔一个苹果，滚一段停在地上（最多 10 个）",
+        "敌人踩到地上的苹果 -5",
+        "自己吃到苹果回 2 点血，可以超过 100",
+        "还在飞的苹果不会伤人"
+      ],
+      "tagline": "一天一个苹果，血条不用发愁"
+    },
+    "en": {
+      "name": "Apple",
+      "tagline": "An apple a day keeps the HP bar full",
+      "rules": [
+        "Every 1.1s tosses an apple in a random direction; it rolls and stops on the ground (up to 10)",
+        "An enemy stepping on a grounded apple takes -5",
+        "Eating its own apple heals 2 HP, even above 100",
+        "Apples still in the air do no damage"
+      ]
+    },
+    "ja": {
+      "name": "リンゴ",
+      "tagline": "食べて回復",
+      "description": "1.1秒ごとにリンゴを投げる。地面に止まると敵には5ダメージ、自分なら2回復。体力は100を超えられる。最大10個。"
+    }
+  },
+  {
+    "id": "shotgun",
+    "zh": {
+      "name": "霰弹枪",
+      "rules": [
+        "一把霰弹枪慢慢转向敌人（每秒最多 172°），装填好就开火，不管有没有瞄准",
+        "开局 3.5 秒后第一枪，每枪射出 5 颗弹丸，每颗 -1",
+        "射击间隔从 2 秒起每枪缩短 4%，最快 1.2 秒一枪",
+        "弹丸碰到墙壁就消失，没有后坐力"
+      ],
+      "tagline": "越打越快的霰弹"
+    },
+    "en": {
+      "name": "Shotgun",
+      "tagline": "Buckshot that keeps speeding up",
+      "rules": [
+        "A shotgun slowly turns toward the enemy (up to 172°/s) and fires once loaded, aimed or not",
+        "First shot 3.5s into the fight; each shot fires 5 pellets, -1 each",
+        "Fire interval starts at 2s and shrinks 4% per shot, down to 1.2s",
+        "Pellets vanish on hitting a wall; no recoil"
+      ]
+    },
+    "ja": {
+      "name": "散弾銃",
+      "tagline": "速まる連射",
+      "description": "毎秒172度まで照準を動かし、装填が済むと発射。初弾は3.5秒後。1発で5粒、各1ダメージ。間隔は2秒から毎回4%縮み、最短1.2秒。"
+    }
+  },
+  {
+    "id": "wdc",
+    "zh": {
+      "name": "WDC",
+      "rules": [
+        "每 9.6 秒在整个场地铺开一张 3×3 数字九宫格，持续 4.7 秒",
+        "格子里大多是 1–9 的小数字，但总有 2 格藏着 14–26 的大数字",
+        "九宫格期间打击 3 次，每次选中两球连线中点所在的格子",
+        "敌人受到该格数字的伤害，不管敌人站在哪里"
+      ],
+      "tagline": "九宫格抽数字"
+    },
+    "en": {
+      "name": "WDC",
+      "tagline": "Nine squares, one number",
+      "rules": [
+        "Every 9.6s lays a 3×3 number grid over the whole arena for 4.7s",
+        "Most cells hold small numbers (1–9), but 2 always hide big ones (14–26)",
+        "Strikes 3 times during the grid, each time picking the cell under the midpoint between the two balls",
+        "The enemy takes that cell's number as damage, wherever it stands"
+      ]
+    },
+    "ja": {
+      "name": "WDC",
+      "tagline": "九マスの抽選",
+      "description": "9.6秒ごとに4.7秒間、3×3の盤を出す。通常は1～9、2マスは14～26。両者の中点にあるマスの数字で、敵の位置を問わず3回攻撃する。"
+    }
+  },
+  {
+    "id": "cactus",
+    "zh": {
+      "name": "仙人掌",
+      "rules": [
+        "浑身是刺，撞到敌人 -3（每 0.7 秒最多一次）",
+        "扎中敌人时向四周喷出 8 颗种子（冷却 6 秒），太久没扎中也会自己喷",
+        "种子落地长成小仙人掌，碰到敌人 -3（每棵每 0.5 秒一次）",
+        "仙人掌存在 6 秒后整批消失，不会扎到自己"
+      ],
+      "tagline": "一身是刺别碰我"
+    },
+    "en": {
+      "name": "Cactus",
+      "tagline": "All spines. Don't touch.",
+      "rules": [
+        "Covered in spines: hitting the enemy deals -3 (at most once per 0.7s)",
+        "Pricking the enemy sprays 8 seeds all around (6s cooldown); it also sprays on its own after too long without a hit",
+        "Seeds grow into small cacti that deal -3 on enemy contact (once per 0.5s each)",
+        "Cacti last 6s, then vanish as a batch; they never prick itself"
+      ]
+    },
+    "ja": {
+      "name": "サボテン",
+      "tagline": "種をまくトゲ",
+      "description": "接触で3ダメージ、最短0.7秒間隔。トゲが当たると種を8個まく。再使用は6秒後。子株は6秒残り、1株ごとに0.5秒に1回、3ダメージ。"
+    }
+  },
+  {
+    "id": "boxer",
+    "zh": {
+      "name": "拳皇",
+      "rules": [
+        "敌人靠近时左右拳交替快速出拳，每 0.2 秒一拳",
+        "每记刺拳命中 -3，不击退",
+        "每命中 4 拳蓄力 0.7 秒，打出重拳 -15 并把敌人击飞",
+        "没有碰撞伤害，也不会回血"
+      ],
+      "tagline": "五连刺拳接重拳"
+    },
+    "en": {
+      "name": "Boxer",
+      "tagline": "Five jabs, then the haymaker",
+      "rules": [
+        "When the enemy is close, throws rapid alternating left-right punches, one every 0.2s",
+        "Each jab hits for -3, no knockback",
+        "Every 4 hits it charges for 0.7s, then lands a haymaker for -15 that sends the enemy flying",
+        "No collision damage and no healing"
+      ]
+    },
+    "ja": {
+      "name": "ボクサー",
+      "tagline": "連打から強打へ",
+      "description": "敵が近いと0.2秒ごとに左右の拳でジャブ。命中で3ダメージ。4発当てると0.7秒ため、15ダメージの重い一撃で吹き飛ばす。"
+    }
+  },
+  {
+    "id": "phoenix",
+    "zh": {
+      "name": "凤凰",
+      "rules": [
+        "每 3.2 秒振翅一次，向两侧甩出 4 根火羽，羽毛会拐弯飞向敌人",
+        "每根火羽命中 -2，飞到墙上就熄灭",
+        "第一次血量归零时浴火重生：恢复 30 点血，无敌 1.2 秒，并清除中毒、减速和缴械",
+        "重生时炸开一圈烈焰，4 个身位内的敌人 -10 并被炸飞；每局只能重生一次",
+        "重生后振翅更快：每 2.2 秒甩出 6 根火羽"
+      ],
+      "tagline": "浴火重生"
+    },
+    "en": {
+      "name": "Phoenix",
+      "tagline": "Rises from the ashes",
+      "rules": [
+        "Every 3.2s its wings beat, flinging 4 fire feathers out to the sides that curve toward the enemy",
+        "Each feather hits for -2; feathers burn out on walls",
+        "The first time its HP hits 0 it is reborn: back to 30 HP, invulnerable for 1.2s, cleansed of poison, slow and disarm",
+        "The rebirth blast hits enemies within 4 ball radii for -10 and knocks them away; once per match",
+        "Reborn, it beats faster: 6 feathers every 2.2s"
+      ]
+    },
+    "ja": {
+      "name": "不死鳥",
+      "tagline": "一度だけ復活",
+      "description": "3.2秒ごとに追尾する火羽4枚を放つ。各2ダメージ。初めて倒れると体力30で復活し、状態異常を解除。1.2秒無敵で近くの敵に10ダメージ。復活後は2.2秒ごとに6枚。"
+    }
+  },
+  {
+    "id": "turtle",
+    "zh": {
+      "name": "乌龟",
+      "rules": [
+        "敌人靠近时伸长脖子咬一口 -5，每 0.9 秒最多一口",
+        "累计受到 14 点伤害就缩进壳里 2.6 秒：无敌，速度 ×2",
+        "龟壳朝敌人弹射，每次撞墙都会重新对准敌人；撞到敌人 -9 并把它撞开，每 0.5 秒最多一次",
+        "钻出龟壳后 4 秒内受到的伤害不计入下一次缩壳",
+        "被缴械时咬不了人，龟壳也撞不疼"
+      ],
+      "tagline": "缩头也是一种进攻"
+    },
+    "en": {
+      "name": "Turtle",
+      "tagline": "Hiding is an attack too",
+      "rules": [
+        "When the enemy gets close, it snaps its neck out to bite for -5, at most once per 0.9s",
+        "After taking 14 damage it withdraws into its shell for 2.6s: invulnerable, 2× speed",
+        "The shell launches at the enemy and re-aims at it off every wall; hits deal -9 and knock the enemy away, at most once per 0.5s",
+        "Damage taken in the 4s after popping out does not count toward the next withdrawal",
+        "While disarmed it can't bite and the shell deals no damage"
+      ]
+    },
+    "ja": {
+      "name": "カメ",
+      "tagline": "甲羅で突撃",
+      "description": "近くの敵を0.9秒ごとにかみ、5ダメージ。累計14ダメージを受けると2.6秒間甲羅にこもり、無敵で速度2倍。突撃は9ダメージ。解除後4秒は次の蓄積が止まる。"
+    }
+  },
+  {
+    "id": "mirror",
+    "zh": {
+      "name": "镜子",
+      "rules": [
+        "受到敌人攻击时，把 50% 的伤害反射回去，零头会累积",
+        "每 3 秒朝最近的墙射出一道光，经墙壁反射后命中敌人 -6",
+        "瞄准时会显示光路，发射前一刻锁定，敌人走位可以躲开",
+        "被缴械时不能射光，但照样反射；反射的伤害不会再被反射，加时扣血不反射"
+      ],
+      "tagline": "打我多重，就还你几分"
+    },
+    "en": {
+      "name": "Mirror",
+      "tagline": "Hit me and it comes back",
+      "rules": [
+        "Reflects 50% of the damage enemies deal back at them; small hits add up",
+        "Every 3s banks a beam of light off the nearest wall into the enemy: -6",
+        "The light path shows while aiming and locks just before firing, so it can be dodged",
+        "While disarmed it can't fire but still reflects; reflected damage is never reflected again, and overtime drain isn't reflected"
+      ]
+    },
+    "ja": {
+      "name": "鏡",
+      "tagline": "受けた傷を返す",
+      "description": "受けた攻撃の50%を反射し、端数は繰り越す。3秒ごとに壁で反射する光を放ち、命中で6ダメージ。反射ダメージや延長戦の減少は反射しない。"
+    }
+  },
+  {
+    "id": "thief",
+    "zh": {
+      "name": "窃贼",
+      "rules": [
+        "没有自己的武器；可以下手时会悄悄转向敌人（每秒最多 90°）",
+        "撞到敌人就偷走它的能力：敌人 -5 并被缴械 2 秒；每 4 秒最多偷一次",
+        "偷来的能力能用 5.5 秒，再偷到同一个会续时间",
+        "偷窃贼会抢走它手上的赃物，偷模仿者拿到它当前的变身，对方空手时随机得到一个能力；敌人无敌时偷不到"
+      ],
+      "tagline": "你的就是我的"
+    },
+    "en": {
+      "name": "Thief",
+      "tagline": "What's yours is mine",
+      "rules": [
+        "No weapon of its own; when a steal is ready it sneaks towards the enemy (turning up to 90°/s)",
+        "Bumping the enemy steals its ability: -5 and the enemy is disarmed for 2s; at most one steal every 4s",
+        "A stolen ability lasts 5.5s, and stealing the same one again extends it",
+        "Robbing a thief takes its loot and robbing a mimic takes its current form; an empty-handed target gives a random ability; nothing can be stolen from an invulnerable enemy"
+      ]
+    },
+    "ja": {
+      "name": "盗賊",
+      "tagline": "能力を盗む",
+      "description": "接触で5ダメージと2秒の武装解除。敵の能力を5.5秒間使える。盗みは4秒に1回まで。同じ能力は延長される。無敵の敵からは盗めない。"
+    }
+  },
+  {
+    "id": "puffer",
+    "zh": {
+      "name": "河豚",
+      "rules": [
+        "平时没有攻击；每 4.5 秒猛吸一口气，瞬间鼓成 2 倍大，浑身竖起尖刺",
+        "鼓起时碰到敌人 -17 并把它狠狠弹开，同一目标每 0.6 秒最多一次",
+        "鼓气保持 1.8 秒，再用 1.2 秒慢慢泄气；鼓起时体重变成 3 倍",
+        "缴械时不能鼓气，尖刺也不伤人；被抓住或定身时不能鼓气"
+      ],
+      "tagline": "别碰我，我会炸"
+    },
+    "en": {
+      "name": "Pufferfish",
+      "tagline": "Touch me and I'll puff",
+      "rules": [
+        "No attack normally; every 4.5s it gulps and puffs up to 2x size, bristling with spikes",
+        "While puffed, touching the enemy deals -17 and flings it away; at most once per 0.6s",
+        "Stays puffed for 1.8s, then slowly deflates over 1.2s; 3x heavier while puffed",
+        "Can't puff while disarmed, held or rooted; disarmed spikes deal no damage"
+      ]
+    },
+    "ja": {
+      "name": "フグ",
+      "tagline": "膨らむトゲ",
+      "description": "4.5秒ごとに大きさ2倍、重さ3倍に膨らむ。1.8秒維持し、1.2秒かけて縮む。接触で17ダメージと吹き飛ばし。同じ敵には0.6秒に1回。"
+    }
+  },
+  {
+    "id": "snowball",
+    "zh": {
+      "name": "雪球",
+      "rules": [
+        "开局只有 70% 大小，滚动时不断沾雪长大，全速滚约 9 秒长到最大 180%",
+        "撞到敌人 -4~22，个头越大越疼，同一目标每 0.5 秒最多一次",
+        "每受到 1 点伤害就被打掉一块雪，缩小 3%（最小缩回开局大小）",
+        "被抓住或定身时滚不动，不会长大；缴械时撞人没有伤害"
+      ],
+      "tagline": "越滚越大"
+    },
+    "en": {
+      "name": "Snowball",
+      "tagline": "Bigger with every roll",
+      "rules": [
+        "Starts at 70% size and grows as it rolls, reaching its max of 180% after about 9s at full speed",
+        "Ramming the enemy deals -4 to -22, more the bigger it is; at most once per 0.5s",
+        "Each point of damage taken knocks off snow, shrinking it by 3% (never below its starting size)",
+        "Can't grow while held or rooted; rams deal no damage while disarmed"
+      ]
+    },
+    "ja": {
+      "name": "雪玉",
+      "tagline": "転がって巨大化",
+      "description": "初期サイズは70%。全速で約9秒転がると180%に成長。大きさに応じて体当たりで4～22ダメージ。1ダメージ受けるごとに3%縮む。"
+    }
+  },
+  {
+    "id": "gravity",
+    "zh": {
+      "name": "重力",
+      "rules": [
+        "重力只把敌人拉向一面墙，自己不受影响",
+        "每 4 秒场地倾斜一次，换一面墙当「地面」，提前 1 秒预警",
+        "敌人重重砸到地面时受伤，摔得越狠越痛，最多 -14",
+        "轻轻落地不受伤；被缴械时场地不再倾斜"
+      ],
+      "tagline": "整个场地都在倾斜"
+    },
+    "en": {
+      "name": "Gravity",
+      "tagline": "The whole arena tilts",
+      "rules": [
+        "Gravity pulls only the enemy towards one wall; Gravity itself floats free",
+        "Every 4s the arena tilts and another wall becomes the floor, with a 1s warning",
+        "Hitting the floor hard hurts: the harder the fall, the bigger the hit, up to -14",
+        "Soft landings are harmless; no tilting while disarmed"
+      ]
+    },
+    "ja": {
+      "name": "重力",
+      "tagline": "壁が地面に変わる",
+      "description": "4秒ごとに敵だけを別の壁へ引く。切り替えは1秒前に予告。激しく壁に落ちるほど大きなダメージ、最大14。軽い着地は無傷。"
+    }
+  },
+  {
+    "id": "portal",
+    "zh": {
+      "name": "传送门",
+      "rules": [
+        "每 4.5 秒在墙上打开一对传送门（间隔逐渐缩短到 2.5 秒），最多持续 3.4 秒",
+        "蓝门开在自己要撞的墙上，橙门开在离敌人最近的墙上",
+        "任何球碰到传送门（敌人也一样）都会从另一扇门出来，速度不变；被定身或抓住的球不会被传送",
+        "本体穿过传送门后朝敌人冲刺 0.55 秒，期间无敌并能穿过敌人，命中 -12",
+        "本体穿过后这对门随即关闭；被缴械时不开门也不冲刺"
+      ],
+      "tagline": "从你身后的墙里出来"
+    },
+    "en": {
+      "name": "Portal",
+      "tagline": "Out of the wall behind you",
+      "rules": [
+        "Every 4.5s opens a linked pair of wall portals (shrinking to every 2.5s), open for up to 3.4s",
+        "Blue opens where it is about to hit a wall, orange on the wall nearest the enemy",
+        "Any ball entering a portal (the enemy too) exits the other at the same speed; rooted or held balls can't pass",
+        "After passing through, it dashes at the enemy for 0.55s, invulnerable and phasing through it; the hit deals -12",
+        "The pair closes once it has passed through; no portals or dashes while disarmed"
+      ]
+    },
+    "ja": {
+      "name": "ポータル",
+      "tagline": "壁を抜けて奇襲",
+      "description": "壁に一対の門を開く。設置間隔は4.5秒から最短2.5秒。どちらの球も通れ、自分が通ると門を閉じて0.55秒間無敵の突進。命中で12ダメージ。"
+    }
+  },
+  {
+    "id": "sumo",
+    "zh": {
+      "name": "相扑",
+      "rules": [
+        "体重是普通球的好几倍，撞上去几乎推不动它",
+        "身体碰到敌人就把它猛推出去，每 1.2 秒一次",
+        "敌人靠近时跺脚震地，-2 并把敌人震开，每 4 秒一次",
+        "被推开后 1 秒内撞到墙上，墙壁造成 -5~17，撞得越快越痛",
+        "被缴械时不能推人也不能跺脚"
+      ],
+      "tagline": "墙才是最硬的拳头"
+    },
+    "en": {
+      "name": "Sumo",
+      "tagline": "The wall hits hardest",
+      "rules": [
+        "Several times heavier than a normal ball, barely budges when hit",
+        "Body contact shoves the enemy away hard, once every 1.2s",
+        "Stomps when the enemy gets close: -2 and knocks it back, once every 4s",
+        "A shoved enemy that hits a wall within 1s takes -5 to -17 from the wall, more the faster it hits",
+        "No shoves or stomps while disarmed"
+      ]
+    },
+    "ja": {
+      "name": "相撲",
+      "tagline": "壁に押し出す",
+      "description": "重い体で敵を1.2秒ごとに押し、4秒ごとの四股で2ダメージ。押されて1秒以内に壁へ当たると速度に応じて5～17ダメージ。"
+    }
+  },
+  {
+    "id": "timeStop",
+    "zh": {
+      "name": "时停",
+      "rules": [
+        "发动时停：敌人被定身并缴械，整个世界失去颜色；时停结束 6.5 秒后才能再次发动",
+        "第一次时停 0.9 秒，之后每次延长 0.15 秒，最长 1.5 秒",
+        "时停期间自己照常移动，每 0.1 秒往敌人周围掷一把飞刀，飞刀悬停在半空",
+        "时间恢复的瞬间所有飞刀一齐射向敌人，每把 -1；没射中的飞到墙边消失",
+        "两次时停之间，每 1.2 秒朝敌人扔一把飞刀（同样 -1）"
+      ],
+      "tagline": "时间，停止吧！"
+    },
+    "en": {
+      "name": "Time Stop",
+      "tagline": "Time, stop!",
+      "rules": [
+        "Stops time: the enemy is rooted and disarmed and the world turns grey; can stop time again 6.5s after it ends",
+        "The first stop lasts 0.9s; each later one lasts 0.15s longer, up to 1.5s",
+        "Keeps moving during the stop, throwing a knife every 0.1s that hangs in mid-air around the enemy",
+        "When time resumes, every knife flies at the enemy at once: -1 each; misses fly on to the wall",
+        "Between stops, throws a knife at the enemy every 1.2s (also -1)"
+      ]
+    },
+    "ja": {
+      "name": "時止め",
+      "tagline": "止まった時に投げる",
+      "description": "敵を拘束して武器を封じる。停止は初回0.9秒、以後0.15秒ずつ最長1.5秒に延長。その間0.1秒ごとに投げたナイフが再開時に一斉に飛び、各1ダメージ。再使用は終了から6.5秒後。"
+    }
+  },
+  {
+    "id": "echo",
+    "zh": {
+      "name": "残影",
+      "rules": [
+        "本体不断记录自己走过的路线，撞人没有伤害",
+        "每 1.1 秒召唤一个残影（最多同时 3 个），存在 2.6 秒",
+        "残影原样重演本体 1~4 秒前的走位，挑最可能撞上敌人的那一段",
+        "残影不挡路，碰到敌人 -4，同一残影每 0.5 秒最多一次",
+        "被缴械时不召唤新残影，已有的照常伤人"
+      ],
+      "tagline": "过去的我也在战斗"
+    },
+    "en": {
+      "name": "Afterimage",
+      "tagline": "My past self fights too",
+      "rules": [
+        "Constantly records its own path; body contact deals no damage",
+        "Every 1.1s summons an afterimage (up to 3 at once) that lasts 2.6s",
+        "Each afterimage replays exactly what the ball did 1–4s ago, picking the stretch most likely to hit the enemy",
+        "Afterimages pass through everything; touching the enemy deals -4, at most once per 0.5s each",
+        "No new afterimages while disarmed; existing ones still hurt"
+      ]
+    },
+    "ja": {
+      "name": "残像",
+      "tagline": "過去の軌跡を再現",
+      "description": "1.1秒ごとに過去1～4秒の動きを再現する残像を出す。最大3体、寿命2.6秒。同じ残像は0.5秒ごとに4ダメージ。既存の残像は武装解除中も攻撃できる。"
+    }
+  },
+  {
+    "id": "voodoo",
+    "zh": {
+      "name": "巫毒娃娃",
+      "rules": [
+        "把一个巫毒娃娃扔到场上，尽量远离敌人",
+        "每 1.35 秒往娃娃身上扎一针，敌人不管在哪都受伤：第一针 -3",
+        "同一个娃娃每多扎一针伤害 +1，最多 -7",
+        "敌人碰到娃娃就会把它撕碎，2.5 秒后再扔出一个新娃娃"
+      ],
+      "tagline": "扎小人，远程伤害"
+    },
+    "en": {
+      "name": "Voodoo Doll",
+      "tagline": "Stab the doll, hurt the foe",
+      "rules": [
+        "Tosses a voodoo doll onto the field, as far from the enemy as it can",
+        "Stabs the doll with a pin every 1.35s: the enemy is hurt wherever it is, first pin -3",
+        "Each further pin in the same doll deals 1 more damage, up to -7",
+        "The enemy tears the doll apart by touching it; a new doll is tossed out 2.5s later"
+      ]
+    },
+    "ja": {
+      "name": "呪い人形",
+      "tagline": "離れていても届く",
+      "description": "敵から遠い場所に人形を投げ、1.35秒ごとに針を刺す。敵の位置を問わず初回3ダメージ、以後1ずつ増えて最大7。敵が人形を壊すと2.5秒後に補充する。"
+    }
+  }
+]

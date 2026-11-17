@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小球大战 · HoloCubic</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#101923;color:#f1f5f7;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:940px;margin:auto;padding:24px clamp(16px,4vw,42px) 40px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding-bottom:16px;border-bottom:1px solid #394953}header span,footer{color:#bacbd3}button{border:1px solid #729397;color:#fff;background:#192b34;border-radius:6px;font:inherit;min-width:70px;padding:4px 12px;cursor:pointer}button:focus-visible{outline:3px solid #53ddcc;outline-offset:2px}.hero,.row{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(18px,4vw,42px);padding:32px 0;border-bottom:1px solid #394953}h1,h2,p{margin:0}h1{font-size:clamp(34px,6vw,62px);line-height:1.12;margin:8px 0 14px}h2{font-size:clamp(22px,3vw,32px);line-height:1.2;margin-bottom:12px}.author,dt{color:#68d9ca}.hero p,.row p,dd{color:#d0dce2}.shot{display:block;width:100%;height:auto;aspect-ratio:4/3;background:#0c1420;border:1px solid #3c505b;border-radius:6px;image-rendering:pixelated}.controls{padding:26px 0}dl{margin:0}dl div{display:grid;grid-template-columns:minmax(100px,28%) 1fr;padding:8px 0;border-bottom:1px solid #33414a;gap:16px}dd{margin:0}footer{font-size:14px}@media(max-width:630px){.hero,.row{grid-template-columns:1fr;padding:22px 0;gap:16px}.shot{max-width:400px}.hero h1{margin-top:0}}
+</style></head>
+<body><main><header><span>HoloCubic</span><button type="button" id="language" lang="en">English</button></header>
+<section class="hero"><div><h1 data-k="title">小球大战</h1><p data-k="lead">77 个小球各有绝招。电缆球把墙连成电网，吸血鬼追着对手咬，列车长沿自己的轨迹铺轨。选好阵容，把 HoloCubic 放稳，两位选手就会自己交手。</p><small class="author" data-k="author">HoloCubic 移植 · 游侠173</small></div><img class="shot" src="assets/menu_arena.png" data-view="menu" alt="主菜单，擂台赛已选中" width="320" height="240"></section>
+<section class="row"><div><h2 data-k="arena">擂台赛</h2><p data-k="arenaBody">从随机对阵开始。赢家留在原侧，下一名挑战者满血入场，守擂者也会回满血。底部看双方的名字和血条，球心是当前血量，头顶飘起的数字是这次实际扣掉的血。</p></div><img class="shot" src="media/arena-zh.png" data-view="arena" alt="电缆球与激光 V1 对决，场上留有电缆" width="320" height="240"></section>
+<section class="row"><div><h2 data-k="free">自由对战</h2><p data-k="freeBody">想看吸血鬼能不能咬住列车长？左倾换左方，右倾换右方，上倾开战。两边可以选同一个角色。战后上倾再来一场，下倾回到选角。</p></div><img class="shot" src="media/pick-zh.png" data-view="pick" alt="自由对战选角，左方吸血鬼，右方列车长" width="320" height="240"></section>
+<section class="row"><div><h2 data-k="guide">小球图鉴</h2><p data-k="guideBody">每个角色都有一页技能说明。比如凤凰第一次倒下会以 30 点血复活，重生后火羽更多、出手更快。左右倾斜翻页，下倾回首页。</p></div><img class="shot" src="assets/guide66.png" data-view="guide" alt="凤凰的技能页，列出火羽和重生效果" width="320" height="240"></section>
+<section class="controls"><h2 data-k="controls">操作</h2><dl>
+<div><dt data-k="tilt">左右轻倾</dt><dd data-k="tiltBody">切换模式、选角或翻页。选角和图鉴中保持倾斜会快翻，回正即停。</dd></div>
+<div><dt data-k="up">上倾 / 下倾</dt><dd data-k="upBody">上倾进入或确认，下倾返回。手柄使用方向键、A 确认、B 返回，HOME 退出。</dd></div>
+<div><dt data-k="locale">游戏语言</dt><dd data-k="localeBody">支持简体中文、繁體中文、English、日本語。更改设备的系统语言后，重新打开游戏即可生效。</dd></div>
+</dl></section><footer><span data-k="author">HoloCubic 移植 · 游侠173</span><span>v1.6.1</span></footer></main>
+<script>
+const words={title:"Ball Battle",lead:"Every one of the 77 fighters has its own tricks. Cable strings live wires between walls, Vampire latches on with its fangs, and Conductor lays track for a passing train. Pick a pair and set your HoloCubic down to watch them fight.",author:"HoloCubic port by 游侠173",arena:"Champion Arena",arenaBody:"Start with a random pair. The winner stays on the same side to face a fresh challenger. Both return to full health between rounds. Names and health bars sit below the arena. Each ball shows its remaining HP, and floating numbers show the damage just dealt.",free:"Free Battle",freeBody:"Can Vampire catch Conductor? Tilt left to change P1, right to change P2, and up to fight. You can pick the same fighter on both sides. After the battle, tilt up for a rematch or down to pick again.",guide:"Field Guide",guideBody:"Each fighter has a page explaining its skills. Phoenix, for example, returns with 30 HP after its first defeat and fires more feathers at shorter intervals. Tilt left or right to turn the page, or down to return.",controls:"Controls",tilt:"Tilt left / right",tiltBody:"Browse modes, pick a fighter, or turn the page. In the picker and guide, hold the tilt to scroll quickly. Return to level to stop.",up:"Tilt up / down",upBody:"Tilt up to enter or confirm and down to go back. On a gamepad, browse with the D-pad, confirm with A, go back with B, and exit with HOME.",locale:"Game language",localeBody:"Simplified Chinese, Traditional Chinese, English and Japanese follow the system setting. Reopen the game after changing the device language."};
+const shots={menu:["assets/menu_arena.png","assets/en/menu_arena.png","Main menu with Champion Arena selected"],arena:["media/arena-zh.png","media/arena-en.png","Cable and Laser V1 fighting across a live wire"],pick:["media/pick-zh.png","media/pick-en.png","Free Battle with Vampire and Conductor selected"],guide:["assets/guide66.png","assets/en/guide66.png","Phoenix's Field Guide page showing its feather attack and revival"]};
+const nodes=[...document.querySelectorAll("[data-k]")],images=[...document.querySelectorAll("[data-view]")];
+for(const node of nodes)node.dataset.zh=node.textContent;
+for(const img of images)img.dataset.zhAlt=img.alt;
+const button=document.getElementById("language");
+function setLanguage(en){
+ document.documentElement.lang=en?"en":"zh-CN";document.title=(en?"Ball Battle":"小球大战")+" · HoloCubic";
+ for(const node of nodes)node.textContent=en?words[node.dataset.k]:node.dataset.zh;
+ for(const img of images){const shot=shots[img.dataset.view];img.src=shot[en?1:0];img.alt=en?shot[2]:img.dataset.zhAlt}
+ button.textContent=en?"中文":"English";button.lang=en?"zh-CN":"en";
+}
+button.onclick=()=>setLanguage(document.documentElement.lang!=="en");
+const requested=new URLSearchParams(location.search).get("lang")||navigator.language;
+setLanguage(/^en(?:-|$)/i.test(requested));
+</script></body></html>
