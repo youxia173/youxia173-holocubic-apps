@@ -106,7 +106,8 @@ local function traps(b,e,t)
         if segment(p.x,p.y,b.x,b.y,e.x,e.y)<35^2 then
           damage(e,1);e.webSlow=t+35;p.hit=t+70
         end
-      elseif t-p.born>=18 and segment(p.x,p.y,p.x+p.dx,p.y+p.dy,e.x,e.y)<37^2 then
+      elseif t-p.born>=18 and math.abs(e.x-p.x)<75 and math.abs(e.y-p.y)<75
+          and segment(p.x,p.y,p.x+p.dx,p.y+p.dy,e.x,e.y)<37^2 then
         damage(e,3);shove(e,p.dx/38,p.dy/38,240);p.hit=t+60
         e.poison=e.poison or {};append(e.poison,{due=t+100,left=3},6)
       end

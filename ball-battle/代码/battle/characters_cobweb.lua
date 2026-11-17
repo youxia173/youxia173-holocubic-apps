@@ -63,10 +63,10 @@ function CobwebAbility.prototype.onWallBounce(self, e)
 end
 function CobwebAbility.prototype.update(self)
     local now = self.world.time
-    self.threads = __TS__ArrayFilter(
-        self.threads,
-        function(____, t) return t.evicted < 0 or now - t.evicted < EVICT_FADE end
-    )
+    for i=#self.threads,1,-1 do
+        local evicted=self.threads[i].evicted
+        if evicted>=0 and now-evicted>=EVICT_FADE then table.remove(self.threads,i) end
+    end
     local enemy = self.enemy
     if not enemy.alive then
         return
@@ -141,32 +141,17 @@ function CobwebAbility.prototype.renderBack(self, ctx)
                 goto __continue20
             end
             ctx.globalAlpha = alpha * (0.75 + 0.25 * twang)
-            ctx.strokeStyle = twang > 0 and "#ffffff" or "#d4d4d8"
-            ctx.lineWidth = 1.3 + twang * 1.6
-            ctx:beginPath()
-            ctx:moveTo(t.anchor.x, t.anchor.y)
-            if twang > 0 then
-                local mx = (t.anchor.x + o.x) / 2
-                local my = (t.anchor.y + o.y) / 2
-                local dx = o.x - t.anchor.x
-                local dy = o.y - t.anchor.y
-                local l = dm.hypot(dx, dy) or 1
-                local wob = dm.sin(now * 60) * twang * 7
-                ctx:quadraticCurveTo(mx - dy / l * wob, my + dx / l * wob, o.x, o.y)
+            local x,y=t.anchor.x,t.anchor.y
+            if twang>0 then
+                local dx,dy=o.x-x,o.y-y
+                local wob=dm.sin(now*60)*twang*3.5/math.max(1,dm.hypot(dx,dy))
+                local mx,my=(x+o.x)/2-dy*wob,(y+o.y)/2+dx*wob
+                ctx:segment(x,y,mx,my,0xffffff,1)
+                ctx:segment(mx,my,o.x,o.y,0xffffff,1)
             else
-                ctx:lineTo(o.x, o.y)
+                ctx:segment(x,y,o.x,o.y,0xd4d4d8,1)
             end
-            ctx:stroke()
-            ctx.fillStyle = "#f4f4f5"
-            ctx:beginPath()
-            ctx:arc(
-                t.anchor.x,
-                t.anchor.y,
-                2.4,
-                0,
-                math.pi * 2
-            )
-            ctx:fill()
+            ctx:disc(x,y,2.4,0xf4f4f5)
         end
         ::__continue20::
     end

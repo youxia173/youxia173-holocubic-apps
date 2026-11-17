@@ -80,6 +80,7 @@ function ToxicSpikeAbility.prototype.onWallBounce(self, e)
     self.world:sound("place", 0.45, 1.2)
 end
 function ToxicSpikeAbility.prototype.geometry(self, sp)
+    if sp.mature and sp.evicted < 0 then return sp.mature end
     local t = self.world.time
     local grow = clamp((t - sp.born) / GROW_TIME, 0, 1)
     local shrink = sp.evicted >= 0 and clamp(1 - (t - sp.evicted) / EVICT_FADE, 0, 1) or 1
@@ -87,14 +88,16 @@ function ToxicSpikeAbility.prototype.geometry(self, sp)
     local w = SPIKE_HALF_WIDTH * (0.4 + 0.6 * grow) * shrink
     local tx = -sp.normal.y
     local ty = sp.normal.x
-    return {tip = {x = sp.base.x + sp.dir.x * h, y = sp.base.y + sp.dir.y * h}, left = {x = sp.base.x + tx * w, y = sp.base.y + ty * w}, right = {x = sp.base.x - tx * w, y = sp.base.y - ty * w}}
+    local geometry = {tip = {x = sp.base.x + sp.dir.x * h, y = sp.base.y + sp.dir.y * h}, left = {x = sp.base.x + tx * w, y = sp.base.y + ty * w}, right = {x = sp.base.x - tx * w, y = sp.base.y - ty * w}}
+    if grow==1 and sp.evicted<0 then sp.mature=geometry end
+    return geometry
 end
 function ToxicSpikeAbility.prototype.update(self)
     local now = self.world.time
-    self.spikes = __TS__ArrayFilter(
-        self.spikes,
-        function(____, sp) return sp.evicted < 0 or now - sp.evicted < EVICT_FADE end
-    )
+    for i=#self.spikes,1,-1 do
+        local evicted=self.spikes[i].evicted
+        if evicted>=0 and now-evicted>=EVICT_FADE then table.remove(self.spikes,i) end
+    end
     local enemy = self.enemy
     if not enemy.alive then
         return
@@ -105,6 +108,11 @@ function ToxicSpikeAbility.prototype.update(self)
                 goto __continue10
             end
             if now - sp.lastHit < SPIKE_COOLDOWN then
+                goto __continue10
+            end
+            -- All three triangle vertices lie within SPIKE_HEIGHT of the base.
+            local reach=SPIKE_HEIGHT+enemy.radius
+            if math.abs(enemy.pos.x-sp.base.x)>reach or math.abs(enemy.pos.y-sp.base.y)>reach then
                 goto __continue10
             end
             local g = self:geometry(sp)
@@ -131,33 +139,22 @@ function ToxicSpikeAbility.prototype.renderBack(self, ctx)
     if fade <= 0 then
         return
     end
+    ctx:save()
+    ctx.globalAlpha=fade
     local now = self.world.time
     for ____, sp in ipairs(self.spikes) do
         local g = self:geometry(sp)
-        drawSpikeShape(
-            ctx,
-            g.tip,
-            g.left,
-            g.right,
-            fade
-        )
+        local base,tip=sp.base,g.tip
+        local mx,my=(base.x+tip.x)*0.5,(base.y+tip.y)*0.5
+        local width=math.max(1,math.floor((math.abs(g.left.x-g.right.x)+math.abs(g.left.y-g.right.y))*0.32))
+        ctx:segment(base.x,base.y,mx,my,0x49882a,width)
+        ctx:segment(mx,my,tip.x,tip.y,0x8ddb4f,math.max(1,width//3))
         local glow = 1 - (now - sp.lastHit) / 0.35
         if glow > 0 then
-            ctx:save()
-            ctx.globalAlpha = glow * fade
-            ctx.fillStyle = "#d9f99d"
-            ctx:beginPath()
-            ctx:arc(
-                g.tip.x,
-                g.tip.y,
-                5,
-                0,
-                math.pi * 2
-            )
-            ctx:fill()
-            ctx:restore()
+            ctx:disc(g.tip.x,g.tip.y,5,0xd9f99d)
         end
     end
+    ctx:restore()
 end
 function ____exports.drawToxicSpikePortrait(ctx, cx, cy, r, color)
     local floor = cy + r * 1.75

@@ -180,28 +180,11 @@ function LaserV2Ability.prototype.renderBack(self, ctx)
     for ____, l in ipairs(self.lines) do
         local flash = math.max(0, 1 - (now - l.lastHit) / 0.25)
         local grow = clamp((now - l.born) / 0.15, 0, 1)
-        ____exports.drawBeam(
-            ctx,
-            l.a,
-            l.b,
-            "#913ff5",
-            flash > 0 and "#ffffff" or "#e5aef4",
-            3.2 + flash * 2,
-            grow
-        )
-        for ____, p in ipairs({l.a, l.b}) do
-            ctx.strokeStyle = "#e5aef4"
-            ctx.lineWidth = 1.5
-            ctx:beginPath()
-            ctx:arc(
-                p.x,
-                p.y,
-                4,
-                0,
-                math.pi * 2
-            )
-            ctx:stroke()
-        end
+        local x,y=l.a.x+(l.b.x-l.a.x)*grow,l.a.y+(l.b.y-l.a.y)*grow
+        ctx:segment(l.a.x,l.a.y,x,y,0x913ff5,flash>0 and 3 or 2)
+        ctx:segment(l.a.x,l.a.y,x,y,flash>0 and 0xffffff or 0xe5aef4,1)
+        ctx:disc(l.a.x,l.a.y,4,0xe5aef4)
+        ctx:disc(l.b.x,l.b.y,4,0xe5aef4)
     end
     if self.anchor then
         ctx.globalAlpha = fade * 0.45
@@ -288,29 +271,18 @@ function LaserV3Ability.prototype.renderBack(self, ctx)
     ctx:save()
     ctx.globalAlpha = fade
     for ____, t in ipairs(self.turrets) do
-        local a, b = table.unpack(
-            self:beamEnds(t),
-            1,
-            2
-        )
-        if t.flash > 0 then
-            ____exports.drawBeam(
-                ctx,
-                a,
-                b,
-                "#e11d48",
-                "#ffe4e6",
-                4 * (t.flash / V3_FLASH) + 1.5
-            )
-        elseif t.timer < V3_TELEGRAPH and self.world.combatActive then
-            ctx.strokeStyle = ("rgba(190,18,60," .. tostring(0.5 * (1 - t.timer / V3_TELEGRAPH))) .. ")"
-            ctx.lineWidth = 1
-            ctx:beginPath()
-            ctx:moveTo(a.x, a.y)
-            ctx:lineTo(b.x, b.y)
-            ctx:stroke()
+        local vertical=t.wall=="top" or t.wall=="bottom"
+        local x=vertical and t.at or (t.wall=="left" and 0 or s)
+        local y=vertical and (t.wall=="top" and 0 or s) or t.at
+        local dx=vertical and 0 or (t.wall=="left" and 1 or -1)
+        local dy=vertical and (t.wall=="top" and 1 or -1) or 0
+        if t.flash>0 then
+            ctx:segment(x,y,x+dx*s,y+dy*s,0xe11d48,3)
+            ctx:segment(x,y,x+dx*s,y+dy*s,0xffe4e6,1)
+        elseif t.timer<V3_TELEGRAPH and self.world.combatActive then
+            ctx:segment(x,y,x+dx*s,y+dy*s,0x881437,1)
         end
-        drawTurret(ctx, t.wall, t.at, s)
+        ctx:segment(x,y,x+dx*12,y+dy*12,0xe46673,3)
     end
     ctx:restore()
 end

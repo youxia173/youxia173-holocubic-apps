@@ -1,4 +1,4 @@
--- Ball Battle v1.6.3, Cubic Lua / 320x240.
+-- Ball Battle v1.6.5, Cubic Lua / 320x240.
 if BALL_BATTLE_APP then BALL_BATTLE_APP.stop() end
 local game = {}
 BALL_BATTLE_APP = game

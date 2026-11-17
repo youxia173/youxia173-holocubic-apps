@@ -158,10 +158,10 @@ end
 function SpikeAbility.prototype.update(self)
     local now = self.world.time
     self:spawnDue(now)
-    self.spikes = __TS__ArrayFilter(
-        self.spikes,
-        function(____, sp) return sp.evicted < 0 or now - sp.evicted < EVICT_FADE end
-    )
+    for i=#self.spikes,1,-1 do
+        local evicted=self.spikes[i].evicted
+        if evicted>=0 and now-evicted>=EVICT_FADE then table.remove(self.spikes,i) end
+    end
     if not self.world.combatActive then
         return
     end
@@ -220,6 +220,10 @@ function SpikeAbility.prototype.hitTest(self, ball, now)
             if now - sp.lastHit[ball.team + 1] < ____exports.SPIKE_COOLDOWN then
                 goto __continue17
             end
+            local reach=ball.radius+HIT_MARGIN+SPIKE_HEIGHT
+            if math.abs(ball.pos.x-sp.base.x)>reach or math.abs(ball.pos.y-sp.base.y)>reach then
+                goto __continue17
+            end
             local tri = self:triangle(sp, false)
             local at = closestPointOnTriangle(ball.pos, tri)
             if dist(at, ball.pos) >= ball.radius + HIT_MARGIN then
@@ -236,6 +240,7 @@ function SpikeAbility.prototype.hitTest(self, ball, now)
     end
 end
 function SpikeAbility.prototype.triangle(self, sp, visual)
+    if sp.mature and sp.evicted<0 then return sp.mature end
     local t = self.world.time
     local u = clamp((t - sp.born) / GROW_TIME, 0, 1)
     local grow = visual and easeOutBack(u) or u
@@ -245,7 +250,9 @@ function SpikeAbility.prototype.triangle(self, sp, visual)
     local n = sp.normal
     local tx = -n.y
     local ty = n.x
-    return {tip = {x = sp.base.x + n.x * h, y = sp.base.y + n.y * h}, left = {x = sp.base.x + tx * w, y = sp.base.y + ty * w}, right = {x = sp.base.x - tx * w, y = sp.base.y - ty * w}}
+    local tri = {tip = {x = sp.base.x + n.x * h, y = sp.base.y + n.y * h}, left = {x = sp.base.x + tx * w, y = sp.base.y + ty * w}, right = {x = sp.base.x - tx * w, y = sp.base.y - ty * w}}
+    if u==1 and sp.evicted<0 then sp.mature=tri end
+    return tri
 end
 function SpikeAbility.prototype.renderBack(self, ctx)
     local fade = self.presence
@@ -253,17 +260,17 @@ function SpikeAbility.prototype.renderBack(self, ctx)
         return
     end
     local now = self.world.time
-    for ____, sp in ipairs(self.spikes) do
-        local tri = self:triangle(sp, true)
-        local shrink = sp.evicted >= 0 and clamp(1 - (now - sp.evicted) / EVICT_FADE, 0, 1) or 1
-        ____exports.drawIronSpike(
-            ctx,
-            tri.tip,
-            tri.left,
-            tri.right,
-            fade * shrink
-        )
+    ctx:save()
+    for _,sp in ipairs(self.spikes) do
+        local tri=self:triangle(sp,true)
+        local base,tip=sp.base,tri.tip
+        local mx,my=(base.x+tip.x)*0.5,(base.y+tip.y)*0.5
+        local width=math.max(1,math.floor((math.abs(tri.left.x-tri.right.x)+math.abs(tri.left.y-tri.right.y))*0.32))
+        ctx.globalAlpha=fade*(sp.evicted<0 and 1 or clamp(1-(now-sp.evicted)/EVICT_FADE,0,1))
+        ctx:segment(base.x,base.y,mx,my,0x737d89,width)
+        ctx:segment(mx,my,tip.x,tip.y,0xd6e0eb,math.max(1,width//3))
     end
+    ctx:restore()
 end
 function ____exports.drawSpikePortrait(ctx, cx, cy, r, color)
     local floor = cy + r * 1.8
