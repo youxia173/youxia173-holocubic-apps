@@ -1,4 +1,4 @@
--- Ball Battle v1.6.2, Cubic Lua / 320x240.
+-- Ball Battle v1.6.3, Cubic Lua / 320x240.
 if BALL_BATTLE_APP then BALL_BATTLE_APP.stop() end
 local game = {}
 BALL_BATTLE_APP = game
@@ -105,9 +105,21 @@ local function challenger(first, second)
   return pool[math.random(#pool)]
 end
 
+local champion,streak=0,0
+local function finishRound()
+  state="result";pauseMs=2000
+  local a,b=balls[1].hp,balls[2].hp
+  if mode=="arena" and a~=b then
+    local side=a>b and 1 or 2
+    streak=champion==side and math.min(999,streak+1) or 1
+    champion=side
+  end
+end
+
 local function nextRound()
   local a,b
   if round==0 then
+    champion,streak=0,0
     a=math.random(#labels)
     b=challenger(a)
   else
@@ -390,7 +402,7 @@ local function step()
       end
       b.immune=body.invulnerable
     end
-    if world.phase=="ending" or world.phase=="finished" then state="result";pauseMs=2000 end
+    if world.phase=="ending" or world.phase=="finished" then finishRound() end
     return
   end
   local a,b=balls[1],balls[2]
@@ -403,8 +415,7 @@ local function step()
   end
   if a.hp<=0 or b.hp<=0 then
     a.hp,b.hp=math.max(0,a.hp),math.max(0,b.hp)
-    state="result"
-    pauseMs=2000
+    finishRound()
   end
 end
 
@@ -581,6 +592,21 @@ local function drawLayers(layer)
   end
 end
 local arenaStyle={bg_opa=255,bg_color=0x131f2f,radius=3,border_width=2,border_color=0x3b5067,border_opa=255}
+local badgePixels={}
+local function drawChampion()
+  if mode~="arena" or champion==0 then return end
+  local x=champion==1 and 5 or 265
+  local key=streak==1 and "champ" or "streak"
+  local y=streak==1 and 98 or 109
+  if badgePixels[key]==nil then
+    badgePixels[key]=lv_canvas_blit_rgb565 and file and file.getcontents and
+      file.getcontents("/sd"..imageRoot:sub(3)..key..".rgb") or false
+  end
+  if type(badgePixels[key])=="string" and #badgePixels[key]==2300 then
+    lv_canvas_blit_rgb565(canvas,x,y,50,23,badgePixels[key],{byte_order="little"})
+  else image(x,y,key) end
+  if streak>1 then text(x,89,50,tostring(streak),0xffda83,f16) end
+end
 local function drawFight()
   local seconds=floor(tick/100)
   local showClock=state~="result" or resultAge<hitLifetime
@@ -657,6 +683,7 @@ local function drawFight()
   lastClockSecond=seconds
   hudDirty,primeNextFrame=primeNextFrame,false
   drawDamage()
+  drawChampion()
 end
 local function render()
   if beginFrame then beginFrame(canvas) end

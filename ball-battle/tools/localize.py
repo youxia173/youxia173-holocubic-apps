@@ -46,6 +46,13 @@ for L,u in ui.items():
  D=A if L=='zh' else A/L
  D.mkdir(exist_ok=True)
  def save(im,n):im.save(D/(n+'.png'))
+ for key,word in zip(('champ','streak'),{'zh':('擂主','连胜'),'tw':('擂主','連勝'),'ja':('王者','連勝'),'en':('Champ','wins')}[L]):
+  badge=tile((50,23),word,17,'#ffda83',b=True)
+  save(badge,key)
+  raw=bytearray()
+  for red,green,blue in badge.getdata():
+   raw.extend((((red>>3)<<11)|((green>>2)<<5)|(blue>>3)).to_bytes(2,'little'))
+  (D/(key+'.rgb')).write_bytes(raw)
  for i,mode in enumerate(('arena','free','guide')):
   im=Image.open(A/('menu_'+mode+'.png')).convert('RGB')
   d=ImageDraw.Draw(im)
