@@ -211,44 +211,28 @@ function ConductorAbility.prototype.renderBack(self, ctx)
     if fade <= 0 then
         return
     end
-    for ____, run in ipairs(self.runs) do
-        drawTrack(ctx, run.track.points, run.alpha * fade)
+    for _,run in ipairs(self.runs) do
+        if run.alpha*fade>0.1 then ctx.trainTrack(run.track.points) end
     end
-    if self.laying then
-        local ____drawTrack_7 = drawTrack
-        local ____ctx_6 = ctx
-        local ____array_5 = __TS__SparseArrayNew(table.unpack(self.laying.points))
-        __TS__SparseArrayPush(____array_5, self.owner.pos)
-        ____drawTrack_7(
-            ____ctx_6,
-            {__TS__SparseArraySpread(____array_5)},
-            fade
-        )
-    end
-    ctx:save()
-    ctx.globalAlpha = fade
-    for ____, run in ipairs(self.runs) do
-        do
-            if run.wait > 0 or run.alpha < 1 then
-                goto __continue31
-            end
-            local cars = self:cars(run)
-            do
-                local i = #cars - 1
-                while i >= 0 do
-                    local c = cars[i + 1]
-                    if c.engine then
-                        drawEngine(ctx, c.box, self.world.time)
-                    else
-                        drawWagon(ctx, c.box)
+    if self.laying then ctx.trainTrack(self.laying.points,self.owner.pos) end
+    for _,run in ipairs(self.runs) do
+        if run.wait<=0 and run.alpha==1 then
+            for car=run.wagons,0,-1 do
+                local length=car==0 and ENGINE_LENGTH or WAGON_LENGTH
+                local front=run.head-(car==0 and 0 or ENGINE_LENGTH+CAR_GAP+(car-1)*(WAGON_LENGTH+CAR_GAP))
+                local back=math.max(0,front-length)
+                front=math.min(front,run.track.length)
+                if front>back then
+                    local a,b=run.track:sample(back).pos,run.track:sample(front).pos
+                    local dx,dy=b.x-a.x,b.y-a.y
+                    local span=math.sqrt(dx*dx+dy*dy)
+                    if span>0 then
+                        ctx.trainCar(run,car,(a.x+b.x)/2,(a.y+b.y)/2,dx/span,dy/span,span/2)
                     end
-                    i = i - 1
                 end
             end
         end
-        ::__continue31::
     end
-    ctx:restore()
 end
 function ____exports.drawConductorPortrait(ctx, cx, cy, r, color)
     local pts = {{x = cx - r * 2.2, y = cy + r * 1.3}, {x = cx - r * 0.2, y = cy - r * 0.6}, {x = cx + r * 2.2, y = cy + r * 1.1}}

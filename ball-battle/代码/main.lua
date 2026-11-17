@@ -1,4 +1,4 @@
--- Ball Battle v1.6.1, Cubic Lua / 320x240.
+-- Ball Battle v1.6.2, Cubic Lua / 320x240.
 if BALL_BATTLE_APP then BALL_BATTLE_APP.stop() end
 local game = {}
 BALL_BATTLE_APP = game
@@ -511,19 +511,53 @@ local function drawDamage()
   end
 end
 
-local function drawTrack(track,b)
-  for i=2,#track do
-    local p,q=track[i-1],track[i]
-    line(sx(p.x),sy(p.y),sx(q.x),sy(q.y),0x72809b,2)
-  end
-  if b then local p=track[#track]
-    line(sx(p.x),sy(p.y),sx(b.x),sy(b.y),0x72809b,2)
+-- Render both battle engines on the same 192 px arena. Merge the desktop
+-- engine's dense straight-line samples before drawing rails and sleepers.
+local function drawTrack(track,tip)
+  local i=1
+  local count=#track+(tip and 1 or 0)
+  local sleeper=13
+  while i<count do
+    local p=track[i]
+    local j=i+1
+    local q=track[j] or tip
+    local dx,dy=q.x-p.x,q.y-p.y
+    local length=sqrt(dx*dx+dy*dy)
+    if length>0.1 then
+      local ux,uy=dx/length,dy/length
+      while j<count do
+        local nextPoint=track[j+1] or tip
+        local vx,vy=nextPoint.x-q.x,nextPoint.y-q.y
+        if vx*ux+vy*uy<=0 or math.abs((nextPoint.x-p.x)*uy-(nextPoint.y-p.y)*ux)>1 then break end
+        j=j+1;q=nextPoint
+      end
+      dx,dy=q.x-p.x,q.y-p.y;length=sqrt(dx*dx+dy*dy)
+      ux,uy=dx/length,dy/length
+      local nx,ny=-uy,ux
+      local x,y,u,v=sx(p.x),sy(p.y),sx(q.x),sy(q.y)
+      while sleeper<length do
+        local tx,ty=x+ux*sleeper*0.32,y+uy*sleeper*0.32
+        line(tx-3*nx,ty-3*ny,tx+3*nx,ty+3*ny,0xb17d52,2)
+        sleeper=sleeper+36
+      end
+      sleeper=sleeper-length
+      for side=-2,2,4 do
+        line(x+side*nx,y+side*ny,u+side*nx,v+side*ny,0xa4b7c5,1)
+      end
+    end
+    i=j
   end
 end
 local function drawCar(train,car,x,y,ux,uy,half)
-  local extent=math.max(0,half-4)
-  line(sx(x-ux*extent),sy(y-uy*extent),sx(x+ux*extent),sy(y+uy*extent),
-    car==0 and 0xffbf52 or 0x9284e6,car==0 and 7 or 5)
+  local extent=math.max(0,half*0.32-1)
+  x,y=sx(x),sy(y)
+  local a,b=x-ux*extent,y-uy*extent
+  local c,d=x+ux*extent,y+uy*extent
+  line(a,b,c,d,car==0 and 0xe79b38 or 0x486a9e,6)
+  if extent>=2 then
+    line(a+ux,b+uy,x,y,car==0 and 0x733e22 or 0xafdcf2,3)
+    if car==0 then rect(c-1,d-1,3,3,0xffed91,1) end
+  end
 end
 
 local function weaponLine(x,y,u,v,col,width)
@@ -538,6 +572,8 @@ local function drawLayers(layer)
     context=assert(loadfile(rootDir.."battle_canvas.lua"))(line,rect,text,function(x,y,id)
       image(x,y,"name"..rosterIndex[id])
     end)
+    context.trainTrack=drawTrack
+    context.trainCar=drawCar
   end
   for _,ability in ipairs(world.abilities) do
     context:reset()
