@@ -1,6 +1,6 @@
 -- Only the current duel's character classes are loaded from SD. The registry
 -- supplies lightweight factories so Thief and Mimic can borrow any fighter.
-local root, roster = ...
+local root, roster, resources = ...
 local shared, characters = {}, {}
 local registry={CHARACTERS={}}
 local byId={}
@@ -10,7 +10,7 @@ local function import(name)
   local cache=name:match("^characters%.") and characters or shared
   if not cache[name] then
     local filename=root.."battle/"..name:gsub("%.","_")..".lua"
-    cache[name]=assert(loadfile(filename))(import)
+    cache[name]=assert((resources and resources.load or loadfile)(filename))(import)
   end
   return cache[name]
 end

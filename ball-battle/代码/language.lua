@@ -1,8 +1,9 @@
+local resources=...
 -- Match the system settings locations and locale aliases used by Gold Miner.
 local codec=json or sjson
-if file and file.getcontents and codec and codec.decode then
+if ((resources and resources.read) or (file and file.getcontents)) and codec and codec.decode then
   for _,path in ipairs({"/sd/apps/settings.json","/sd/settings.json"}) do
-    local ok,raw=pcall(file.getcontents,path)
+    local ok,raw=pcall(resources and resources.read or file.getcontents,path)
     if ok and type(raw)=="string" and raw~="" then
       local parsed,doc=pcall(codec.decode,raw)
       if parsed and type(doc)=="table" then

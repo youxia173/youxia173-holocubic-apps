@@ -1,7 +1,7 @@
 -- Canvas paths from the desktop weapons are projected onto a 192 px square.
 -- Gradients use a representative stop; silhouettes and hit geometry retain
 -- their world coordinates. No browser or external rendering service is used.
-local drawLine,drawRect,drawText,drawName=...
+local drawLine,drawRect,drawText,drawName,drawPolyline=...
 local C={}
 C.__index=C
 local floor,min,max,abs=math.floor,math.min,math.max,math.abs
@@ -154,6 +154,31 @@ local function paint(self,path,fill)
 end
 function C:fill(p) paint(self,p,true) end
 function C:stroke(p) paint(self,p,false) end
+-- Volcano's long strokes use one native call, with the same segment budget,
+-- rounded coordinates, skipped zero-length edges and clipping as paint().
+function C:strokeBatched()
+  if not drawPolyline then return paint(self,nil,false) end
+  if self.globalAlpha<0.10 or self.budget<=0 then return end
+  local col=color(self.strokeStyle)
+  local width=limit(floor(self.lineWidth*0.32+0.5),1,12)
+  local points=self.batchPoints or {};self.batchPoints=points
+  for i=1,self.pathCount do
+    local p=self.paths[i]
+    if p.n>=4 then
+      local n=1;points[1],points[2]=p[1],p[2]
+      for k=3,p.n,2 do
+        if p[k]~=p[k-2] or p[k+1]~=p[k-1] then
+          n=n+1;points[n*2-1],points[n*2]=p[k],p[k+1]
+          self.budget=self.budget-1
+          if self.budget<=0 then break end
+        end
+      end
+      if n>1 then drawPolyline(points,n,col,width) end
+      if self.budget<=0 then return end
+    end
+  end
+end
+
 local function paintRect(self,x,y,w,h,fill)
   local paths,count=self.paths,self.pathCount
   self.scratchPaths=self.scratchPaths or {}

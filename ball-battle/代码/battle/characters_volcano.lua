@@ -10,7 +10,7 @@ local __TS__ArrayEntries = ____lualib.__TS__ArrayEntries
 local __TS__Iterator = ____lualib.__TS__Iterator
 local __TS__New = ____lualib.__TS__New
 local ____exports = {}
-local hash, pointAt, grownPoints, distanceToGrown, drawLava
+local hash, pointAt, grownPoints, touchesGrown, drawLava
 local dm = require("core.dmath")
 local ____geometry = require("core.geometry")
 local closestPointOnSegment = ____geometry.closestPointOnSegment
@@ -42,6 +42,7 @@ function pointAt(b, d)
     return pts[#pts]
 end
 function grownPoints(b, d)
+    if d >= b.length then return b.pts end
     local out = {b.pts[1]}
     do
         local i = 1
@@ -56,56 +57,71 @@ function grownPoints(b, d)
     end
     return out
 end
-function distanceToGrown(p, b, d)
-    if d <= 0 then
-        return math.huge
-    end
-    local pts = grownPoints(b, d)
-    local best = math.huge
-    do
-        local i = 1
-        while i < #pts do
-            local q = closestPointOnSegment(p, pts[i], pts[i + 1])
-            best = math.min(
-                best,
-                dm.hypot(q.x - p.x, q.y - p.y)
-            )
-            i = i + 1
+-- Exact contact test on the original lava segments. Bounds only reject distant
+-- candidates; the final projection and strict distance comparison are unchanged.
+function touchesGrown(p, b, d, reach)
+    if d <= 0 then return false end
+    local pts,cum=b.pts,b.cum
+    local bounds=b.bounds
+    if not bounds then
+        local loX,hiX,loY,hiY=pts[1].x,pts[1].x,pts[1].y,pts[1].y
+        for i=2,#pts do
+            local q=pts[i]
+            loX=math.min(loX,q.x);hiX=math.max(hiX,q.x)
+            loY=math.min(loY,q.y);hiY=math.max(hiY,q.y)
         end
+        bounds={loX,hiX,loY,hiY};b.bounds=bounds
     end
-    return best
+    local margin=reach+1e-7 -- conservative around floating-point boundaries
+    local px,py=p.x,p.y
+    if px<bounds[1]-margin or px>bounds[2]+margin or
+       py<bounds[3]-margin or py>bounds[4]+margin then return false end
+    for i=1,#pts-1 do
+        local a,z=pts[i],pts[i+1]
+        local ax,ay,bx,by=a.x,a.y,z.x,z.y
+        local last=cum[i+1]>=d
+        if last then
+            local seg=cum[i+1]-cum[i]
+            local t=seg>1e-9 and (d-cum[i])/seg or 0
+            bx=ax+(bx-ax)*t;by=ay+(by-ay)*t
+        end
+        if px>=math.min(ax,bx)-margin and px<=math.max(ax,bx)+margin and
+           py>=math.min(ay,by)-margin and py<=math.max(ay,by)+margin then
+            local dx,dy=bx-ax,by-ay
+            local l2=dx*dx+dy*dy
+            local qx,qy=ax,ay
+            if l2>=1e-9 then
+                local t=clamp(((px-ax)*dx+(py-ay)*dy)/l2,0,1)
+                qx=ax+dx*t;qy=ay+dy*t
+            end
+            if dm.hypot(qx-px,qy-py)<reach then return true end
+        end
+        if last then return false end
+    end
+    return false
 end
 function drawLava(ctx, pts, width, flicker, cool)
     if #pts < 2 then
         return
-    end
-    local function path()
-        ctx:beginPath()
-        ctx:moveTo(pts[1].x, pts[1].y)
-        do
-            local i = 1
-            while i < #pts do
-                ctx:lineTo(pts[i + 1].x, pts[i + 1].y)
-                i = i + 1
-            end
-        end
     end
     ctx:save()
     ctx.shadowColor = "#ff4a10"
     ctx.shadowBlur = 16 * flicker * (1 - cool)
     ctx.strokeStyle = cool > 0 and ((((("rgb(" .. tostring(math.floor(255 - 150 * cool + 0.5))) .. ",") .. tostring(math.floor(74 - 50 * cool + 0.5))) .. ",") .. tostring(math.floor(16 + 0.5))) .. ")" or "#ff4a10"
     ctx.lineWidth = width
-    path()
-    ctx:stroke()
+    ctx:beginPath()
+    ctx:moveTo(pts[1].x, pts[1].y)
+    for i = 2, #pts do
+        ctx:lineTo(pts[i].x, pts[i].y)
+    end
+    if ctx.strokeBatched then ctx:strokeBatched() else ctx:stroke() end
     ctx.shadowBlur = 0
     ctx.strokeStyle = cool > 0 and ("rgba(255,140,40," .. tostring(1 - cool)) .. ")" or "#ff9a2a"
     ctx.lineWidth = width * 0.45
-    path()
-    ctx:stroke()
+    if ctx.strokeBatched then ctx:strokeBatched() else ctx:stroke() end
     ctx.strokeStyle = ("rgba(255,214,120," .. tostring(0.7 * flicker * (1 - cool))) .. ")"
     ctx.lineWidth = width * 0.16
-    path()
-    ctx:stroke()
+    if ctx.strokeBatched then ctx:strokeBatched() else ctx:stroke() end
     ctx:restore()
 end
 --- Entity time (scaled by the volcano's own speed factor) between eruptions.
@@ -265,7 +281,9 @@ function VolcanoAbility.prototype.makeBolt(self, c, angle)
             i = i + 1
         end
     end
-    return {pts = pts, cum = cum, length = length, embers = embers}
+    local bolt={pts=pts,cum=cum,length=length,embers=embers,emberPoints={}}
+    for i,d in ipairs(embers) do bolt.emberPoints[i]=pointAt(bolt,d) end
+    return bolt
 end
 function VolcanoAbility.prototype.shakeInPlace(self, er)
     local o = self.owner
@@ -289,6 +307,7 @@ function VolcanoAbility.prototype.release(self, er)
 end
 function VolcanoAbility.prototype.crumble(self, er)
     er.crumbled = true
+    if self.world.effects.enabled == false then return end
     for ____, b in ipairs(er.bolts) do
         do
             local d = SEGMENT_LENGTH
@@ -328,10 +347,12 @@ function VolcanoAbility.prototype.scorch(self, dt)
     if er and self:lavaLive(er) then
         local g = self:growth(er)
         local reach = e.radius + TOUCH_MARGIN
-        self.onLava = __TS__ArraySome(
-            er.bolts,
-            function(____, b) return distanceToGrown(e.pos, b, b.length * g) < reach end
-        )
+        for _,b in ipairs(er.bolts) do
+            if touchesGrown(e.pos,b,b.length*g,reach) then
+                self.onLava=true
+                break
+            end
+        end
     end
     if self.onLava then
         e:applySlow(____exports.LAVA_SLOW, LAVA_SLOW_TIME)
@@ -373,9 +394,9 @@ function VolcanoAbility.prototype.renderBack(self, ctx)
     ctx.globalAlpha = fade * (1 - cool)
     ctx.lineJoin = "round"
     ctx.lineCap = "round"
-    for ____, ____value in __TS__Iterator(__TS__ArrayEntries(er.bolts)) do
-        local i = ____value[1]
-        local b = ____value[2]
+    for boltIndex, b in ipairs(er.bolts) do
+        local i = boltIndex - 1
+        if ctx.budget and ctx.budget<=0 then break end
         local pts = grownPoints(b, b.length * g)
         local flicker = 0.85 + 0.15 * dm.sin(time * 9 + i * 2.1)
         drawLava(
@@ -386,14 +407,14 @@ function VolcanoAbility.prototype.renderBack(self, ctx)
             cool
         )
         ctx.fillStyle = cool > 0 and "#9a3412" or "#fde047"
-        for ____, ____value in __TS__Iterator(__TS__ArrayEntries(b.embers)) do
-            local j = ____value[1]
-            local d = ____value[2]
+        for emberIndex, d in ipairs(b.embers) do
+            if ctx.budget and ctx.budget<=0 then break end
+            local j = emberIndex - 1
             do
                 if d > b.length * g then
                     goto __continue45
                 end
-                local p = pointAt(b, d)
+                local p = b.emberPoints[j+1]
                 local pulse = 0.5 + 0.5 * dm.sin(time * 7 + j * 1.7 + i)
                 ctx:beginPath()
                 ctx:arc(

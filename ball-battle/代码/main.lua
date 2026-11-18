@@ -1,11 +1,12 @@
--- Ball Battle v1.6.5, Cubic Lua / 320x240.
+-- Ball Battle v1.6.8, Cubic Lua / 320x240.
 if BALL_BATTLE_APP then BALL_BATTLE_APP.stop() end
 local game = {}
 BALL_BATTLE_APP = game
 local colors = {0x43caba, 0xff923c, 0xc28aff, 0xffdb53, 0xf67387, 0x9695ff,0x88bacb,0x59d9df,0xa8d65e,0xbcc7ed,0xb9d6f6,0xf6ad55,0xf5ba82,0xc68ffe,0x89caf1,0xf0d8a3}
 local rootDir="/sd/apps/ball_battle/"
-local imageRoot="S:/apps/ball_battle/assets/"..assert(loadfile(rootDir.."language.lua"))()
-local roster=assert(loadfile(rootDir.."fighters.lua"))()
+local resources=assert(loadfile(rootDir.."file_resources.lua"))()
+local imageRoot="S:/apps/ball_battle/assets/"..assert(resources.load(rootDir.."language.lua"))(resources)
+local roster=assert(resources.load(rootDir.."fighters.lua"))()
 local labels,rosterIndex={},{}
 local barColors={}
 -- Lift dim team colors once at startup, keeping their hue on the dark track.
@@ -34,6 +35,13 @@ local state, mode = "menu", "arena"
 local left, right = 1, 2 -- free battle selections
 local round, pauseMs, carry = 0, 0, 0
 local balls, tick, stopped, padLast = {}, 0, false, 0
+local champion,streak=0,0
+local rawUI
+local diagnostics=assert(resources.load(rootDir.."diagnostics.lua"))(rootDir,function()
+  local a,b=balls[1] or {},balls[2] or {}
+  return string.format("mode=%s state=%s round=%d tick=%d champion=%d streak=%d p1=%s hp1=%s p2=%s hp2=%s",
+    mode,state,round,tick,champion,streak,labels[a.id] or "-",tostring(a.hp),labels[b.id] or "-",tostring(b.hp)).." p1_id="..(roster[a.id] and roster[a.id][2] or "-").." p2_id="..(roster[b.id] and roster[b.id][2] or "-")..(rawUI and (" ui_pack_bytes="..rawUI.stats().packed_bytes.." ui_bytes="..rawUI.stats().bytes.." ui_misses="..rawUI.stats().misses) or "")
+end,resources)
 local floor, sqrt = math.floor, math.sqrt
 math.randomseed(millis and millis() or 1)
 
@@ -61,7 +69,7 @@ local function damage(target,amount,overtime)
   showHit(target,loss)
   return loss
 end
-local extra=assert(loadfile('/sd/apps/ball_battle/skills.lua'))(damage)
+local extra=assert(resources.load(rootDir..'skills.lua'))(damage)
 
 local function fighter(id, x, side)
   local angle = (math.random() - 0.5) * 2.4
@@ -81,8 +89,11 @@ local function start(first, second)
   hitLabels={}
   resultAge=0
   world=nil
+  if rawUI then rawUI.releaseBrowse() end
+  -- Reclaim the previous round before firmware I/O and new ability construction.
+  collectgarbage("collect")
   if first>16 or second>16 then
-    if not newDuel then newDuel=assert(loadfile(rootDir.."duel.lua"))(rootDir,roster) end
+    if not newDuel then newDuel=assert(resources.load(rootDir.."duel.lua"))(rootDir,roster,resources) end
     balls={{id=first,lines={},x=150,y=300,hp=100,frozen=0,shockEnd=0},
            {id=second,lines={},x=450,y=300,hp=100,frozen=0,shockEnd=0}}
     world=newDuel(first,second,function(ball,loss)
@@ -105,9 +116,9 @@ local function challenger(first, second)
   return pool[math.random(#pool)]
 end
 
-local champion,streak=0,0
 local function finishRound()
   state="result";pauseMs=2000
+  diagnostics.event("result")
   local a,b=balls[1].hp,balls[2].hp
   if mode=="arena" and a~=b then
     local side=a>b and 1 or 2
@@ -116,8 +127,11 @@ local function finishRound()
   end
 end
 
+local pendingRound
 local function nextRound()
   local a,b
+  if pendingRound then a,b=pendingRound[1],pendingRound[2]
+  else
   if round==0 then
     champion,streak=0,0
     a=math.random(#labels)
@@ -129,8 +143,13 @@ local function nextRound()
     elseif q.hp>p.hp then a=challenger(a,b) end
     -- A draw replays the same pairing.
   end
-  round=round+1
+    pendingRound={a,b}
+  end
+  diagnostics.event("next",a..","..b)
   start(a,b)
+  round=round+1
+  pendingRound=nil
+  diagnostics.event("started")
 end
 
 -- Track vertices are recorded at changes of direction. Straight motion needs
@@ -448,8 +467,16 @@ local function line(x,y,u,v,col,width)
   if y<headerHeight+width or v<headerHeight+width then headerTouched=true end
   lv_canvas_draw_line(canvas,floor(x),floor(y),floor(u),floor(v),col,255,width)
 end
+local function polyline(points,count,col,width)
+  for i=2,count*2,2 do
+    if points[i]<headerHeight+width then headerTouched=true;break end
+  end
+  lv_canvas_draw_polyline(canvas,points,count,col,255,width)
+end
 local imageStyle={opa=255}
+rawUI=lv_canvas_blit_rgb565 and assert(resources.load(rootDir.."raw_ui.lua"))(rootDir,resources,canvas,imageRoot)
 local function image(x,y,name)
+  if rawUI then return rawUI.draw(x,y,name) end
   lv_canvas_draw_img(canvas,x,y,imageRoot..name..".png", imageStyle)
 end
 local f12,f16=LV_FONT_MONTSERRAT_12 or 12,LV_FONT_MONTSERRAT_16 or 16
@@ -580,9 +607,9 @@ local function weaponDot(x,y,r,col)
 end
 local function drawLayers(layer)
   if not context then
-    context=assert(loadfile(rootDir.."battle_canvas.lua"))(line,rect,text,function(x,y,id)
+    context=assert(resources.load(rootDir.."battle_canvas.lua"))(line,rect,text,function(x,y,id)
       image(x,y,"name"..rosterIndex[id])
-    end)
+    end,lv_canvas_draw_polyline and polyline or nil)
     context.trainTrack=drawTrack
     context.trainCar=drawCar
   end
@@ -598,13 +625,16 @@ local function drawChampion()
   local x=champion==1 and 5 or 265
   local key=streak==1 and "champ" or "streak"
   local y=streak==1 and 98 or 109
+  if rawUI then image(x,y,key)
+  else
   if badgePixels[key]==nil then
     badgePixels[key]=lv_canvas_blit_rgb565 and file and file.getcontents and
-      file.getcontents("/sd"..imageRoot:sub(3)..key..".rgb") or false
+      resources.read("/sd"..imageRoot:sub(3)..key..".rgb") or false
   end
   if type(badgePixels[key])=="string" and #badgePixels[key]==2300 then
     lv_canvas_blit_rgb565(canvas,x,y,50,23,badgePixels[key],{byte_order="little"})
   else image(x,y,key) end
+  end
   if streak>1 then text(x,89,50,tostring(streak),0xffda83,f16) end
 end
 local function drawFight()
@@ -706,6 +736,8 @@ local timer=tmr.create()
 function game.stop()
   if stopped then return end
   stopped=true
+  diagnostics.event("stop");diagnostics.flush();diagnostics.stop()
+  if rawUI then rawUI.clear() end
   timer:stop(); timer:unregister()
   if key and key.off then key.off() end
   if lv_clear then lv_clear() end
@@ -739,8 +771,27 @@ local function action(k)
   elseif state=="select" and k=="right" then right=right%#labels+1
   else return end
   if state~=previousState then heldDirection=nil end
-  if state=="menu" or state=="select" then world=nil end
+  if state=="menu" or state=="select" then world=nil;pendingRound=nil end
+  if state=="menu" and rawUI then rawUI.releaseBrowse() end
   render()
+end
+local retryMs,failures,repaintNeeded=0,0,false
+local function protected(fn)
+  local ok,err=xpcall(fn,function(e)
+    return debug and debug.traceback and debug.traceback(tostring(e),2) or tostring(e)
+  end)
+  if not ok then
+    failures=failures+1;repaintNeeded=true
+    retryMs=math.min(30000,1000*2^math.min(failures-1,5))
+    diagnostics.fault(err)
+    -- Release dead worlds before the next attempt; never change the pending pairing.
+    collectgarbage("collect")
+  elseif err~=false then failures=0 end
+  return ok
+end
+local rawAction=action
+action=function(k)
+  protected(function() rawAction(k) end)
 end
 if key and key.on then
   key.off()
@@ -766,12 +817,16 @@ if key and key.on then
   bind(key.UP,"ok"); bind(key.DOWN,"back"); bind(key.HOME,"exit")
 end
 local last=millis and millis() or 0
-render()
-timer:alarm(40,tmr.ALARM_AUTO,function()
+local startupRenderPending=not protected(render)
+local function updateFrame()
   if app and app.exiting and app.exiting() then game.stop(); return end
   local now=millis and millis() or last+40
   local elapsed=math.max(0,math.min(160,now-last))
   last=now
+  diagnostics.heartbeat(elapsed)
+  if retryMs>0 then retryMs=retryMs-elapsed;return false end
+  if pendingRound then nextRound();render();repaintNeeded=false;return end
+  if startupRenderPending or repaintNeeded then render();startupRenderPending=false;repaintNeeded=false end
   if controller and controller.state then
     local ok,p=pcall(controller.state,"ble-main")
     local btn=ok and type(p)=="table" and p.connected~=false and tonumber(p.buttons) or 0
@@ -803,4 +858,8 @@ timer:alarm(40,tmr.ALARM_AUTO,function()
       if pauseMs<=0 then nextRound(); render() end
     end
   else carry=0 end
+end
+timer:alarm(40,tmr.ALARM_AUTO,function()
+  protected(updateFrame)
 end)
+diagnostics.event("ready");diagnostics.flush()
