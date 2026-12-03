@@ -1,5 +1,5 @@
 """Build straight-alpha neon sprites and the keyed RGB565 glass backdrop."""
-from math import cos, pi, sin
+from math import cos, exp, hypot, pi, sin
 from pathlib import Path
 from random import Random
 
@@ -30,8 +30,9 @@ class Tubes:
         self.mask = Image.new("L", (w*S, h*S))
         self.fill = Image.new("L", self.mask.size)
         self.pen = ImageDraw.Draw(self.mask)
+        self.accents = {}
 
-    def line(self, points, width=1, body=False):
+    def line(self, points, width=1, body=False, ink=None):
         if self.stroke is not None:
             # A wave starts behind the gills and widens towards the tail.
             # Keep the eyes, mouth and belly registration steady across poses.
@@ -40,11 +41,16 @@ class Tubes:
                 return x, y + 11*tail*tail*sin(self.stroke-2.6*tail)
             points = [bend(x,y) for x,y in points]
         pts = [(round(x/100*(self.w-1)*S), round(y/100*(self.h-1)*S)) for x, y in points]
-        if body and not self.outline:
-            ImageDraw.Draw(self.fill).polygon(pts, fill=42)
-        self.pen.line(pts, fill=255, width=max(1, round(width*S)), joint="curve")
+        if body:
+            ImageDraw.Draw(self.fill).polygon(pts, fill=255 if self.outline else 42)
+        pen = self.pen
+        if ink:
+            if ink not in self.accents:
+                self.accents[ink] = Image.new("L", self.mask.size)
+            pen = ImageDraw.Draw(self.accents[ink])
+        pen.line(pts, fill=255, width=max(1, round(width*S)), joint="curve")
 
-    def curve(self, x, y, *segments, width=1, body=False):
+    def curve(self, x, y, *segments, width=1, body=False, ink=None):
         points = [(x, y)]
         for cx, cy, end_x, end_y in zip(*[iter(segments)]*4):
             for n in range(1, 13):
@@ -52,12 +58,12 @@ class Tubes:
                 points.append(((1-t)**2*x + 2*(1-t)*t*cx + t*t*end_x,
                                (1-t)**2*y + 2*(1-t)*t*cy + t*t*end_y))
             x, y = end_x, end_y
-        self.line(points, width, body)
+        self.line(points, width, body, ink)
 
-    def oval(self, x, y, rx, ry, width=1):
-        self.line([(x+rx*cos(i*pi/20), y+ry*sin(i*pi/20)) for i in range(41)], width)
+    def oval(self, x, y, rx, ry, width=1, ink=None):
+        self.line([(x+rx*cos(i*pi/20), y+ry*sin(i*pi/20)) for i in range(41)], width, ink=ink)
 
-    def image(self):
+    def image(self,bell_pulse=None):
         core = self.mask
         def halo(radius, gain):
             return core.filter(ImageFilter.GaussianBlur(S*radius)).point(lambda n: min(255, n*gain))
@@ -71,7 +77,17 @@ class Tubes:
         image = ImageOps.colorize(energy, "black", self.ink)
         highlight = "#8293a8" if self.outline else "#b8bed0"
         image = ImageChops.screen(image, ImageOps.colorize(core, "black", highlight))
+        for ink,mask in self.accents.items():
+            glow = mask.filter(ImageFilter.GaussianBlur(S*1.1))
+            image = ImageChops.screen(image,ImageOps.colorize(ImageChops.add(mask,glow),"black",ink))
         image = image.resize((self.w, self.h), Image.Resampling.LANCZOS)
+        if bell_pulse is not None:
+            radial = Image.new("L",image.size)
+            radial.putdata([round((20+92*bell_pulse)*max(0,1-hypot(
+                (x/self.w-.50)/.45,(y/self.h-.28)/.32))**1.2)
+                for y in range(self.h) for x in range(self.w)])
+            bell = ImageChops.multiply(radial,self.fill.resize(image.size,Image.Resampling.LANCZOS))
+            image = ImageChops.screen(image,ImageOps.colorize(bell,"black","#ff50dc"))
         # The RGB channels above describe light on black. Unmatte the color so
         # the faint halo contributes a little light instead of painting a dark rim.
         rgba = Image.new("RGBA", image.size)
@@ -92,14 +108,14 @@ def portrait(kind, w, h, ink, pose):
     tube = Tubes(w, h, ink, outline=kind not in ("snail","starfish"), stroke=stroke)
     q, o = tube.curve, tube.oval
     swing = 4+5*sin(stroke) if swimming else pose*7
+    bell_pulse = None
     if kind == "large":
         q(22,61, 33,45,48,43, 83,28,90,54, 93,59,91,65, 84,70,77,68,
           82,76,93,70, 88,88,63,88, 41,91,22,70, 21,65,22,61, body=True)
         q(24,60, 13,53,5+swing,48, 10+swing,65,7+swing,83, 13,79,24,69)
         q(33,51, 34,43,38,37, 39,45,44,44, 46,35,49,33, 49,41,53,41, width=.8)
         q(58,42, 62,8,77,13, 85,14,86,25)
-        o(86,26,2,3,2)
-        o(76,53,3.5,4.3)
+        o(76,53,3.5,4.3,ink="#b6dcff")
         q(60,62, 48,57,48,65, 51,73,58,74, 55,69,60,62, width=.85)
         tube.line([(79,68),(82,72),(83,68),(86,70),(87,66)], .75)
     elif kind == "x_tail":
@@ -108,8 +124,8 @@ def portrait(kind, w, h, ink, pose):
         q(42,62, 42,76,34+swing,94, 57,82,67,65)
         q(30,48, 19,45,9+swing,37, 16+swing,50,10+swing,65, 20,61,30,53)
         for x in (47,61):
-            q(x,35, x-5,46,x+3,63, width=1.25)
-        o(77,44,2.3,2)
+            q(x,35, x-5,46,x+3,63, width=1.25,ink="#7bdfff")
+        o(77,44,2.3,2,ink="#fff5cc")
     elif kind == "plume":
         q(26,55, 47,29,69,40, 87,43,93,54, 90,70,68,73, 48,77,27,61, 22,58,26,55, body=True)
         q(26,55, 12,41,7+swing,43, 3+swing,53,8+swing,73, 16,72,27,61)
@@ -117,11 +133,12 @@ def portrait(kind, w, h, ink, pose):
             x = 34+i*6
             y = 42-4*sin(i*.51)
             q(x,y+4, x-2,y-6,x-8-swing*.35,y-16-8*sin(i*.53),width=.86)
+            o(x-8-swing*.35,y-16-8*sin(i*.53),.65,.9,.7,ink="#ffbfda")
             if i%2==0:
                 q(x+6,y+4, x+12,58,x+3,70, width=.8)
         for i in range(4):
             q(48+i*6,72, 45+i*6,79,42+i*6,86+i%2*4,width=.8)
-        o(81,52,2.3,3.2)
+        o(81,52,2.3,3.2,ink="#ffe1ee")
     elif kind == "seahorse":
         # Crown, trumpet snout and a curling, prehensile tail.
         q(33,32, 21,23,39,15, 47,10,56,14, 64,18,67,23,
@@ -132,8 +149,8 @@ def portrait(kind, w, h, ink, pose):
         tube.line([(34,17),(33,8),(42,12),(50,5),(54,14)],.8)
         q(30,38, 23,34,12+swing,32, 11+swing,44,32,49,width=.8)
         for x,y in ((36,43),(39,49),(43,55),(47,61)):
-            q(x,y, x+7,y+2,x+15,y-1,width=.65)
-        o(54,23,2,1.5)
+            q(x,y, x+7,y+2,x+15,y-1,width=.65,ink="#ffc46c")
+        o(54,23,2,1.5,ink="#fff0cf")
     elif kind == "snail":
         q(9,79, 24,77,50,72, 68,74,70,57, 78,48,86,56,
           92,66,81,74, 70,88,43,87, 22,89,9,79,body=True)
@@ -157,15 +174,16 @@ def portrait(kind, w, h, ink, pose):
             y=51+20*sin(a)
             o(50+20*cos(a)+lean*(88-y)*.105,y,1.5,1.5,.7)
     elif kind == "jelly":
-        pulse=pose
-        pose=(0,.65,1,.45)[pulse]
-        q(15,43, 11,13+pose*4,41,10+pose*4, 77,3+pose*4,86,37,
-          87,45,82,46, 74,39,67,46, 59,39,51,47, 43,40,35,47, 25,41,18,46, 15,46,15,43,body=True)
+        angle=2*pi*pose/8
+        bell_pulse=(1-cos(angle))/2
+        squeeze=5*bell_pulse
+        q(15+squeeze,43, 11+squeeze,13-3*bell_pulse,41,10-3*bell_pulse, 77-squeeze,3-2*bell_pulse,86-squeeze,37,
+          87-squeeze,45,82-squeeze,46, 74,39,67,46, 59,39,51,47, 43,40,35,47, 25,41,18+squeeze,46, 15+squeeze,46,15+squeeze,43,body=True)
         for k in range(5):
             x = 25+12*k
             length = (38,46,33,44,37)[k]
-            tube.line([(x+(5*sin(t*6+k*.8+pulse*pi/2)-8)*t,45+length*t)
-                       for t in (i/24 for i in range(25))], .8)
+            tube.line([(x+(5*sin(t*6+k*.8+angle)-8)*t,45+length*t)
+                       for t in (i/24 for i in range(25))], .8,ink="#d268ff" if k%2 else None)
         q(29,37, 32,19,44,31, 52,13,61,30, 67,19,74,35,width=.75)
     elif kind == "minnow":
         # Slender silver body, raised back and a forked tail flexing at the wrist.
@@ -175,7 +193,7 @@ def portrait(kind, w, h, ink, pose):
           10+swing,64,6+swing,79, 18,70,27,60,width=.83)
         q(45,37, 48,29,49,16, 56,21,61,30,width=.76)
         q(48,67, 48,75,44,81, 53,76,58,69,width=.68)
-        o(77,47,1.6,2.6,width=.75)
+        o(77,47,1.6,2.6,width=.75,ink="#eefaff")
     else:
         depth = {"blue_dart":27, "pink_tetra":30, "tetra":33}[kind]
         q(28,48, 56,49-depth,70,51-depth*.72, 83,35,92,51,
@@ -187,8 +205,26 @@ def portrait(kind, w, h, ink, pose):
             q(38,54, 46,54,52,51,width=.64)
         else:
             q(60,37, 55,50,62,61,width=.8)
-        o(77,45,1.8,2.4)
-    return tube.image()
+        o(77,45,1.8,2.4,ink="#e6faff")
+    return tube.image(bell_pulse)
+
+
+def lure_light(level):
+    # A white pinpoint inside a cool blue halo. Straight alpha all the way to
+    # the outer transparent pixels so the lamp can cross another fish.
+    image = Image.new("RGBA",(33,33))
+    intensity = .12+.88*level/7
+    pixels = []
+    for y in range(33):
+        for x in range(33):
+            radius = hypot(x-16,y-16)
+            core = exp(-.5*(radius/1.25)**2)
+            halo = max(0,1-radius/16)**2
+            alpha = min(255,round(intensity*165*halo+(76+190*intensity)*core))
+            white = min(1,core*1.6)
+            pixels.append((round(78+177*white),round(146+109*white),255,alpha))
+    image.putdata(pixels)
+    return image
 
 
 def crab(pose):
@@ -265,7 +301,7 @@ def plant_choices():
 def build_creatures(kinds, sheet_name):
     choices = Image.new("RGBA", (len(kinds)*80,48))
     for index,(kind,w,h,ink) in enumerate(kinds):
-        poses=6 if kinds is KINDS and kind!="jelly" else {"jelly":4,"starfish":3}.get(kind,2)
+        poses=6 if kinds is KINDS and kind!="jelly" else {"jelly":8,"starfish":3}.get(kind,2)
         for pose in range(poses):
             image = portrait(kind,w,h,ink,pose)
             for side,art in (("r",image),("l",ImageOps.mirror(image))):
@@ -283,6 +319,10 @@ def build_creatures(kinds, sheet_name):
                         rotated.save(OUT/f"snail-{side}{pose}-t{tilt}.png")
             if pose==0:
                 icon = image.copy()
+                if kind=="large":
+                    icon.alpha_composite(lure_light(6),(round(.86*(w-1))-16,round(.26*(h-1))-16))
+                elif kind=="jelly":
+                    icon=portrait(kind,w,h,ink,4)
                 icon.thumbnail((76,46), Image.Resampling.LANCZOS)
                 choices.paste(icon,(index*80+(80-icon.width)//2,(48-icon.height)//2))
                 if kinds is KINDS and kind!="jelly":
@@ -294,6 +334,8 @@ def build_creatures(kinds, sheet_name):
                     edge.oval(50,cy,34,(bottom-top)*37/h,width=.8)
                     edge.line([(22,cy),(5,cy+8),(20,cy+4)],.65)
                     edge.line([(78,cy),(95,cy+8),(80,cy+4)],.65)
+                    if kind=="large":
+                        edge.curve(50,cy-18,30,12,45,11,56,9,50,16,width=.8)
                     edge.image().save(OUT/f"{kind}-edge.png")
     choices.save(OUT/sheet_name)
 
@@ -302,6 +344,8 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     build_creatures(KINDS, "choices.png")
     build_creatures(REEF_LIFE, "reef-life.png")
+    for level in range(8):
+        lure_light(level).save(OUT/f"lure{level}.png")
     plant_choices()
     bmp565(OUT/"glass.bmp",scenery())
     for pose in range(2):

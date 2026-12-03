@@ -67,6 +67,7 @@ function M.new(dir)
   local cache, water = {}, {}
   local image_dir=dir:gsub("^/sd/","S:/").."/neon/"
   local glass
+  local lamp_calm=1
   local draw_leaves=dofile(dir.."/plants.lua")
   local renderer={}
   local function sprite(key,w,h)
@@ -87,6 +88,7 @@ function M.new(dir)
     return cache[key]
   end
   function renderer.scene(canvas,tank)
+    lamp_calm=1-math.min(.85,tank.slosh/22)
     -- Clear last frame, then draw the static keyed glass and the alpha sprites.
     lv_canvas_fill_bg(canvas,0x000000,255)
     if not glass then
@@ -121,17 +123,19 @@ function M.new(dir)
   function renderer.fish(canvas,f,now,x,y,scale)
     local rate=swim_rates[f.id] or 4.5
     local pose=math.floor(now*rate+f.phase)%2
-    if f.id=="jelly" then pose=math.floor((now*.62+f.phase)*4)%4 end
+    if f.id=="jelly" then pose=math.floor((now*.62+f.phase)*8)%8 end
     if f.id=="starfish" then
       local rock=math.sin(now*1.3+f.phase)
       pose=rock<-.4 and 0 or (rock>.4 and 1 or 2)
     end
     local key=f.id..(f.facing>0 and "-r" or "-l")..pose
     local w,h=f.species.half_width,f.species.half_height
+    local front=false
     if f.stroke then
       local side=f.face>=0 and "-r" or "-l"
       local view=math.abs(f.face)
       if view<.23 then
+        front=true
         key=f.id.."-edge"
         w=math.max(10,math.floor(w/2))/2
       elseif view<.80 then
@@ -148,7 +152,22 @@ function M.new(dir)
     end
     local src=sprite(key,2*w,2*h)
     local options=scale and {zoom=math.floor(256*scale+.5),pivot={x=math.floor(w),y=math.floor(h)},antialias=true}
-    lv_canvas_draw_img(canvas,math.floor(x-w),math.floor(y-h),src,options)
+    local left,top=math.floor(x-w),math.floor(y-h)
+    lv_canvas_draw_img(canvas,left,top,src,options)
+    if f.id=="large" then
+      local t=now+f.phase
+      local light=(.62+.27*math.sin(t*2)+.11*math.sin(t*6.8))*lamp_calm
+      if f.spark and f.spark>now then light=light+.25 end
+      local level=math.max(0,math.min(7,math.floor(light*7+.5)))
+      local facing=f.face or f.facing
+      local dx=(front and .5 or (facing>=0 and .86 or .14))*(2*w-1)
+      local dy=(front and .16 or .26)*(2*h-1)
+      local zoom=options and options.zoom/256 or 1
+      local cx=left+math.floor(w)+(dx-math.floor(w))*zoom
+      local cy=top+math.floor(h)+(dy-math.floor(h))*zoom
+      local lamp_options=scale and {zoom=options.zoom,pivot={x=16,y=16},antialias=true}
+      lv_canvas_draw_img(canvas,math.floor(cx+.5)-16,math.floor(cy+.5)-16,sprite("lure"..level,33,33),lamp_options)
+    end
   end
   function renderer.close()
     for k,src in pairs(cache) do
