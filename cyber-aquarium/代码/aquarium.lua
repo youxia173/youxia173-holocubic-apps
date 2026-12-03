@@ -576,42 +576,105 @@ end
 local function emit_neon_bubbles(tank,now)
   local train=tank.bubble_train
   if not train then
-    local length=math.min(3,tank.config.bubbles)
-    -- Wait for room for a whole train, so the cap doesn't turn it into singles.
-    if tank.config.bubbles-#tank.bubbles<length then return end
+    local room=tank.config.bubbles-#tank.bubbles
+    if room<math.min(2,tank.config.bubbles) then return end
     local fish,plants=tank.fish,tank.plants
-    if #fish+#plants==0 then return end
     tank.bubble_turn=tank.bubble_turn+1
-    train={remaining=length,speed=math.random(25,30),phase=math.random()*tau}
-    if #plants>0 and (#fish==0 or tank.bubble_turn%2==1) then
+    train={remaining=math.min(room,math.random(2,5))}
+    if #plants>0 and tank.bubble_turn%3==2 then
       train.plant=math.random(#plants)
-    else
+    elseif #fish>0 and tank.bubble_turn%4==0 then
       train.index=math.random(#fish)
       train.fish=fish[train.index]
+    else
+      train.vent=math.random(tank.left+8,tank.right-8)
     end
     tank.bubble_train=train
   end
   local x,y
-  if train.plant then
+  if train.vent then
+    x,y=train.vent,tank.bottom-4
+  elseif train.plant then
     x,y=tank:plant_tip(tank.plants[train.plant],train.plant)
   elseif tank.fish[train.index]==train.fish then
     local f=train.fish
     x=f.x+f.facing*mouth_offset(f)
     y=f.y+(f.species.mouth_y or 0)
   end
-  local r=math.random(2,4)
+  local r=.75+1.65*math.random()^1.6
   if x and y-r>tank:surface(x) then
-    tank.bubbles[#tank.bubbles+1]={x=clamp(x,tank.left+r,tank.right-r),y=y,r=r,
-      speed=train.speed,phase=train.phase}
+    tank.bubbles[#tank.bubbles+1]={x=clamp(x+math.random()*2-1,tank.left+r,tank.right-r),y=y,r=r,
+      speed=17+math.random()*6,phase=math.random()*tau,frequency=1.5+math.random()*1.8,
+      sway=2+math.random()*4,stage="rise"}
     train.remaining=train.remaining-1
   else
     train.remaining=0
   end
   if train.remaining==0 then tank.bubble_train=nil end
-  tank.next_bubble=now+(train.remaining>0 and .30 or .75)
+  tank.next_bubble=now+(train.remaining>0 and .16+math.random()*.22 or .48+math.random()*.85)
+end
+
+local function update_neon_bubbles(tank,now,dt)
+  local all=tank.bubbles
+  local lift=clamp(1+tank.flow_y*.28+tank.kick_y*.004,.4,1.6)
+  for i=#all,1,-1 do
+    local b=all[i]
+    if b.stage=="rise" then
+      b.r=math.min(3,b.r+.14*dt)
+      local drift=sin(now*b.frequency+b.phase)*b.sway-tank.flow_x*16-tank.kick_x*.45
+      for _,fish in ipairs(tank.fish) do
+        local dx,dy=b.x-fish.x,b.y-fish.y
+        local w,h=fish.species.half_width+2,fish.species.half_height+2
+        if abs(dx)<w and abs(dy)<h then
+          drift=drift+(dx<0 and -1 or 1)*8*(1-abs(dx)/w)*(1-abs(dy)/h)
+        end
+      end
+      b.x=clamp(b.x+drift*dt,tank.left+b.r,tank.right-b.r)
+      b.y=b.y-(b.speed+b.r*5)*lift*dt
+      local surface=tank:surface(b.x)
+      if b.y-b.r<=surface then
+        b.stage=b.r<1.75 and "fade" or "cap"
+        b.age=0
+        b.hold=.16+.10*b.r
+        b.y=surface+b.r
+      end
+    else
+      b.age=b.age+dt
+      local surface=tank:surface(b.x)
+      if b.stage=="cap" then
+        b.y=surface+b.r*(.25+.75*math.exp(-b.age*18))
+        if b.age>=b.hold then b.stage,b.age,b.y="ripple",0,surface+1 end
+      elseif b.stage=="fade" then
+        b.y=surface+b.r*(1-b.age/.20)
+        if b.age>=.20 then table.remove(all,i) end
+      elseif b.age>=.52 then
+        table.remove(all,i)
+      else
+        b.y=surface+1
+      end
+    end
+  end
+  -- Only floating caps coalesce. Preserve their combined cross-sectional area.
+  for i=1,#all do
+    local a=all[i]
+    if a and a.stage=="cap" then
+      for j=#all,i+1,-1 do
+        local b=all[j]
+        if b.stage=="cap" and abs(a.x-b.x)<a.r+b.r then
+          local area=a.r*a.r+b.r*b.r
+          a.x=a.x+(b.x-a.x)*b.r*b.r/area
+          a.r=math.min(4,sqrt(area))
+          a.hold=math.max(a.hold,a.age+.12)
+          table.remove(all,j)
+        end
+      end
+    end
+  end
+  if #all<tank.config.bubbles and now>=tank.next_bubble then emit_neon_bubbles(tank,now) end
 end
 
 local function update_bubbles(tank, now, dt)
+  if tank.config.style==4 then update_neon_bubbles(tank,now,dt);return end
   for i = #tank.bubbles, 1, -1 do
     local b = tank.bubbles[i]
     local lift = clamp(1 + tank.flow_y*0.28 + tank.kick_y*0.004, 0.4, 1.6)
@@ -621,7 +684,6 @@ local function update_bubbles(tank, now, dt)
   end
   local count = tank.config.bubbles
   if #tank.bubbles >= count or now < tank.next_bubble then return end
-  if tank.config.style==4 then emit_neon_bubbles(tank,now);return end
   local fish, plants = tank.fish, tank.plants
   if #fish + #plants == 0 then return end
   tank.next_bubble = now + 5 / count

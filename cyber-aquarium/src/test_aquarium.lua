@@ -557,13 +557,11 @@ do
   local c=config({style=4,plant_style=4,kelp=1,pennywort=0,feather=0,plants=1,
     coral=0,x_tail=0,plume=0,blue_dart=0,pink_tetra=0,seahorse=0,bubbles=6,interval=0})
   local t=aquarium.new(c)
-  for i=1,21 do t:step(i/30,1/30) end
-  assert(#t.bubbles==3)
-  for i=2,3 do
-    local upper,lower=t.bubbles[i-1],t.bubbles[i]
-    assert(lower.y-upper.y>=7 and math.abs(lower.x-upper.x)<8)
-  end
-  for i=22,600 do
+  for i=1,14 do t:step(i/30,1/30) end
+  local first,second=t.bubbles[1],t.bubbles[2]
+  assert(second and first.y<second.y and math.abs(first.x-second.x)<8)
+  assert(first.phase~=second.phase and first.speed~=second.speed)
+  for i=15,600 do
     t:step(i/30,1/30)
     assert(#t.bubbles<=6)
   end
@@ -574,6 +572,26 @@ do
     t:configure(next_config)
     for i=1,150 do t:step(t.time+1/30,1/30);assert(#t.bubbles<=cap) end
   end
+end
+
+-- A pair of touching surface caps forms one bigger cap, then a finite ripple.
+-- A tiny bubble reaching the same surface fades without a splash.
+for _,hz in ipairs({30,60}) do
+  local t=aquarium.new(config({style=4,bubbles=3,interval=0}))
+  t.next_bubble=100
+  local function arriving(x,r)
+    return {x=x,y=t:surface(x)+r,r=r,stage="rise",speed=20,frequency=2,sway=3,phase=0}
+  end
+  t.bubbles={arriving(90,2),arriving(91,2),arriving(180,.9)}
+  t:step(1/hz,1/hz)
+  assert(#t.bubbles==2 and t.bubbles[1].stage=="cap" and t.bubbles[1].r>2.8)
+  assert(t.bubbles[2].stage=="fade")
+  local popped=false
+  for frame=2,2*hz do
+    t:step(frame/hz,1/hz)
+    if t.bubbles[1] and t.bubbles[1].stage=="ripple" then popped=true end
+  end
+  assert(popped and #t.bubbles==0)
 end
 
 -- Measure substantial body overlap. A passing fin or tail need not trigger avoidance.

@@ -87,6 +87,25 @@ function M.new(dir)
     end
     return cache[key]
   end
+  function renderer.bubble(canvas,b,now)
+    local key,size
+    if b.stage=="rise" then
+      local radius=math.min(6,math.max(0,math.floor((b.r-.75)/.375+.5)))
+      local sway=math.sin(now*4.6+b.phase)
+      local pose=sway<-.4 and 0 or (sway>.4 and 2 or 1)
+      key,size="rise"..radius.."-"..pose,11
+    elseif b.stage=="cap" then
+      local radius=math.min(4,math.max(2,math.floor(b.r+.5)))
+      local pose=math.min(2,math.floor(b.age/.07))
+      key,size="cap"..radius.."-"..pose,13
+    elseif b.stage=="fade" then
+      key,size="fade"..math.min(2,math.floor(b.age*15)),5
+    else
+      key,size="pop"..math.min(9,math.floor(b.age*10/.52)),29
+    end
+    lv_canvas_draw_img(canvas,math.floor(b.x+.5)-size//2,math.floor(b.y+.5)-size//2,
+      sprite("bubble-"..key,size,size))
+  end
   function renderer.scene(canvas,tank)
     lamp_calm=1-math.min(.85,tank.slosh/22)
     -- Clear last frame, then draw the static keyed glass and the alpha sprites.

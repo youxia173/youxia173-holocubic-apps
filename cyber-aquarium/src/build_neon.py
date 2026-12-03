@@ -227,6 +227,61 @@ def lure_light(level):
     return image
 
 
+def bubble_frames():
+    """Small straight-alpha sprites, supersampled once for the RGB565 display."""
+    def tile(size):
+        img=Image.new("RGBA",(size*S,size*S))
+        pen=ImageDraw.Draw(img)
+        center=(size*S-1)/2
+        def ellipse(rx,ry,color,width=0,dx=0,dy=0,angles=None):
+            x,y=center+dx*S,center+dy*S
+            box=(x-rx*S,y-ry*S,x+rx*S,y+ry*S)
+            if angles:
+                pen.arc(box,*angles,fill=color,width=max(1,round(width*S)))
+            elif width:
+                pen.ellipse(box,outline=color,width=max(1,round(width*S)))
+            else:
+                pen.ellipse(box,fill=color)
+        return img,ellipse
+
+    def save(img,key):
+        size=img.width//S
+        img.resize((size,size),Image.Resampling.LANCZOS).save(OUT/f"bubble-{key}.png")
+
+    for index in range(7):
+        radius=.75+index*.375
+        for pose,aspect in enumerate((.90,1,1.10)):
+            img,ellipse=tile(11)
+            if radius<1.2:
+                ellipse(radius,radius,(196,226,248,174))
+            else:
+                rx,ry=radius*aspect,radius/aspect
+                ellipse(rx,ry,(134,195,229,158),.62)
+                ellipse(rx,ry,(208,237,255,208),.72,angles=(168,286))
+                ellipse(.48,.40,(249,253,255,246),dx=-rx*.38,dy=-ry*.43)
+            save(img,f"rise{index}-{pose}")
+    for level in range(3):
+        img,ellipse=tile(5)
+        ellipse(1.1-.2*level,1.0-.2*level,(194,226,248,150-50*level))
+        save(img,f"fade{level}")
+    for radius in range(2,5):
+        for pose,flat in enumerate((.95,.70,.48)):
+            img,ellipse=tile(13)
+            ellipse(radius+.3,radius*flat,(188,225,252,225),.78,angles=(180,360))
+            ellipse(radius+.3,radius*flat*.65,(160,209,247,92),.60,angles=(0,180))
+            save(img,f"cap{radius}-{pose}")
+    for pose in range(10):
+        t=pose/10
+        img,ellipse=tile(29)
+        rx=2.4+10*t**.65
+        ellipse(rx,max(.75,rx*.17),(162,213,250,round(200*(1-t)**1.4)),.75)
+        if pose<6:
+            for sign in (-1,1):
+                ellipse(.55,.65,(187,227,255,round(160*(1-t))),
+                        dx=sign*(1.4+6*t),dy=-1.1-19*t+37*t*t)
+        save(img,f"pop{pose}")
+
+
 def crab(pose):
     t = Tubes(34,19,"#ff466e")
     t.curve(29,58, 32,38,50,40, 68,37,71,58, 58,84,39,73, 31,69,29,58,body=True)
@@ -346,6 +401,7 @@ if __name__ == "__main__":
     build_creatures(REEF_LIFE, "reef-life.png")
     for level in range(8):
         lure_light(level).save(OUT/f"lure{level}.png")
+    bubble_frames()
     plant_choices()
     bmp565(OUT/"glass.bmp",scenery())
     for pose in range(2):

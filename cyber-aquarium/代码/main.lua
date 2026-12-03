@@ -244,9 +244,7 @@ local function render(first)
   end
   for _, b in ipairs(tank.bubbles) do
     if neon then
-      local r=math.max(1,b.r-1)
-      circle(b.x,b.y,r+1,0x203654)
-      circle(b.x,b.y,r,0xA9CEF5)
+      neon.bubble(canvas,b,now)
     else
       circle(b.x, b.y, b.r, 0x469CFF)
     end
