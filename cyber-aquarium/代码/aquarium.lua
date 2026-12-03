@@ -87,6 +87,12 @@ plume.color = 0x62DBCF
 
 local jelly={half_width=18,half_height=21,color=0xFFC16C}
 local catalog = {large=large, minnow=minnow, tetra=tetra, blue_dart=blue_dart, pink_tetra=pink_tetra, x_tail=x_tail, plume=plume,jelly=jelly}
+-- Use portrait bounds for feeding, fishing and keeping the fins inside the glass.
+local neon_catalog={}
+for id,size in pairs({blue_dart={27,16},pink_tetra={27,18},minnow={31,15},tetra={30,21},
+    plume={61,37},x_tail={43,53},large={73,49},jelly={29,43}}) do
+  neon_catalog[id]={half_width=size[1]/2,half_height=size[2]/2,color=catalog[id].color}
+end
 local fish_order = {"large", "x_tail", "plume", "jelly", "minnow", "tetra", "blue_dart", "pink_tetra"}
 Aquarium.defaults = {
   large=0, x_tail=1, plume=1, jelly=0, minnow=0, tetra=0, blue_dart=1, pink_tetra=1,
@@ -202,9 +208,12 @@ local function stock_lines(self,c)
   end
   for _, id in ipairs(fish_order) do
     for n = (counts[id] or 0) + 1, c[id] do
-      local i, kind = #retained + 1, catalog[id]
+      local i, kind = #retained + 1, (c.style==4 and neon_catalog or catalog)[id]
       local x = self.left + kind.half_width + ((i * 91 - 69) % (self.right - self.left - 2 * kind.half_width))
       local y = self.waterline + kind.half_height + 15 + ((i * 47 - 46) % 82)
+      if c.style==4 then
+        y=33+kind.half_height+((i*47)%math.floor(self.bottom-45-2*kind.half_height))
+      end
       local direction = i % 2 == 1 and 1 or -1
       local speed = 14 + i * 7 % 10
       if id=="jelly" then speed=speed*0.56 end
@@ -259,6 +268,11 @@ function Aquarium:configure(c)
         local i=#self.plants+1
         self.plants[i]={kind=kind,x=self.left+(i-.5)*(self.right-self.left)/c.plants,
           height=plant_height[kind]+i*7%5,round_leaf=kind=="pennywort"}
+        if c.style==4 then
+          local inset=9+((i-1)//2)*24
+          self.plants[i].x=i%2==1 and self.left+inset or self.right-inset
+          self.plants[i].height=kind=="kelp" and 55+(i*13)%31 or plant_height[kind]
+        end
       end
     end
   end
@@ -315,7 +329,8 @@ function Aquarium:surface(x)
     return level-(fraction*2-1)*self.flow_x*11+sin(fraction*tau-self.time*2.8)*1.5
   end
   local tilt = self.flow_x * 40
-  local level = math.max(self.waterline, abs(tilt) + 7)
+  local rest_level=self.config.style==4 and self.config.fishing~=1 and 26 or self.waterline
+  local level = math.max(rest_level, abs(tilt) + 7)
   local envelope = 2 * math.min(fraction, 1 - fraction)
   local motion = clamp(self.wave + self.slosh, -22, 22)
   local ripple = sin(fraction * tau * 2 - self.time * 2.8) * 1.5
@@ -469,6 +484,30 @@ local function choose_courses(tank, now)
   end
 end
 
+-- Neighbouring small fish of the same species form a loose school. Leaders are
+-- picked from the current stock so removing or catching one releases its followers.
+local schooling={blue_dart=true,pink_tetra=true,minnow=true,tetra=true}
+local function neon_school(tank)
+  local leaders, counts={},{}
+  for _,f in ipairs(tank.fish) do
+    if schooling[f.id] and not f.entering then
+      local lead=leaders[f.id]
+      if lead then
+        local n=counts[f.id]
+        local side=lead.direction
+        local target_x=lead.x-side*(1+(n-1)//2)*(f.species.half_width*2+2)
+        f.direction=target_x>f.x+4 and 1 or (target_x<f.x-4 and -1 or side)
+        f.speed=clamp(lead.cruise_speed+(target_x-f.x)*side*.55,9,42)
+        if f.direction~=side then f.speed=lead.cruise_speed end
+        f.depth=lead.y+(n%2==1 and -1 or 1)*(f.species.half_height+4)
+        counts[f.id]=n+1
+      else
+        leaders[f.id],counts[f.id]=f,1
+      end
+    end
+  end
+end
+
 function Aquarium:plant_tip(plant, index)
   if plant.kind~="kelp" then
     local sway = sin(self.time*1.35 + index*1.4)*2.5 + self.flow_x*4
@@ -615,6 +654,7 @@ function Aquarium:step(now, dt, elapsed)
   self.kick_x = smooth(self.kick_x, 0, 3, dt)
   self.kick_y = smooth(self.kick_y, 0, 3, dt)
   choose_courses(self, now)
+  if self.config.style==4 then neon_school(self) end
   if self.config.style==2 then self.reef:school(self,now) end
   assign_food(self, now)
   local angling=self.config.fishing==1 and self.angling

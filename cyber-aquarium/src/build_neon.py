@@ -1,61 +1,200 @@
-"""Build original neon-tube fish and their picker portraits for the RGB565 display."""
+"""Rasterize original aquarium line art with baked light for the keyed RGB565 blitter."""
+from math import cos, exp, pi, sin
 from pathlib import Path
-from math import sin, cos, pi
-from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageOps
+from random import Random
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 from build_espresso import bmp565
 
-OUT=Path(__file__).resolve().parents[1]/'代码'/'neon'
-KINDS=[
-    ('blue_dart',40,16,'#23caff'),('pink_tetra',36,18,'#ff50b8'),
-    ('minnow',36,15,'#65ffda'),('tetra',38,18,'#ba89ff'),
-    ('plume',70,34,'#ff5292'),('x_tail',62,38,'#ffdf42'),
-    ('large',78,40,'#518cff'),('jelly',38,44,'#f35fff')]
-S=4
+OUT = Path(__file__).resolve().parents[1] / "代码" / "neon"
+KINDS = [
+    ("blue_dart", 27, 16, "#04cfff"), ("pink_tetra", 27, 18, "#fe52cf"),
+    ("minnow", 31, 15, "#51f6bb"), ("tetra", 30, 21, "#aa74ff"),
+    ("plume", 61, 37, "#ff558e"), ("x_tail", 43, 53, "#ffd648"),
+    ("large", 73, 49, "#478dff"), ("jelly", 29, 43, "#f660ff"),
+]
+S = 6
 
-def sprite(kind,w,h,ink,pose):
-    mask=Image.new('L',(w*S,h*S))
-    pen=ImageDraw.Draw(mask)
-    def path(points):
-        pen.line([(int(x*(w-1)*S),int(y*(h-1)*S)) for x,y in points],fill=255,width=S,joint='curve')
-    def ring(x,y,rx,ry):
-        path([(x+rx*cos(i*pi/16),y+ry*sin(i*pi/16)) for i in range(33)])
-    if kind=='jelly':
-        path([(.5+.38*cos(i*pi/28),.45-.33*sin(i*pi/28)) for i in range(29)])
-        path([(.12+i*.76/36,.45+.035*sin(i*pi/6)) for i in range(37)])
+
+class Tubes:
+    """Coordinates run from 0 to 100 on each axis of a portrait."""
+    def __init__(self, w, h, ink):
+        self.w, self.h, self.ink = w, h, ink
+        self.mask = Image.new("L", (w*S, h*S))
+        self.fill = Image.new("L", self.mask.size)
+        self.pen = ImageDraw.Draw(self.mask)
+
+    def line(self, points, width=1, body=False):
+        pts = [(round(x/100*(self.w-1)*S), round(y/100*(self.h-1)*S)) for x, y in points]
+        if body:
+            ImageDraw.Draw(self.fill).polygon(pts, fill=42)
+        self.pen.line(pts, fill=255, width=max(1, round(width*S)), joint="curve")
+
+    def curve(self, x, y, *segments, width=1, body=False):
+        points = [(x, y)]
+        for cx, cy, end_x, end_y in zip(*[iter(segments)]*4):
+            for n in range(1, 13):
+                t = n/12
+                points.append(((1-t)**2*x + 2*(1-t)*t*cx + t*t*end_x,
+                               (1-t)**2*y + 2*(1-t)*t*cy + t*t*end_y))
+            x, y = end_x, end_y
+        self.line(points, width, body)
+
+    def oval(self, x, y, rx, ry, width=1):
+        self.line([(x+rx*cos(i*pi/20), y+ry*sin(i*pi/20)) for i in range(41)], width)
+
+    def image(self):
+        core = self.mask
+        def halo(radius, gain):
+            return core.filter(ImageFilter.GaussianBlur(S*radius)).point(lambda n: min(255, n*gain))
+        energy = ImageChops.add(self.fill, ImageChops.add(halo(2.1, 1.7), halo(.63, 1.8)))
+        energy = ImageChops.add(energy, core)
+        image = ImageOps.colorize(energy, "black", self.ink)
+        image = ImageChops.screen(image, ImageOps.colorize(core, "black", "#b8bed0"))
+        image = image.resize((self.w, self.h), Image.Resampling.LANCZOS)
+        # Match the deep water beneath the halo before encoding antialiasing.
+        alpha = image.convert("L").point(lambda v: 255 if v > 7 else 0)
+        image = ImageChops.screen(image, Image.new("RGB", image.size, "#070b19"))
+        image.putalpha(alpha)
+        return image
+
+
+def portrait(kind, w, h, ink, pose):
+    tube = Tubes(w, h, ink)
+    q, o = tube.curve, tube.oval
+    swing = pose*7
+    if kind == "large":
+        q(22,61, 33,45,48,43, 83,28,90,54, 93,59,91,65, 84,70,77,68,
+          82,76,93,70, 88,88,63,88, 41,91,22,70, 21,65,22,61, body=True)
+        q(24,60, 13,53,5+swing,48, 10+swing,65,7+swing,83, 13,79,24,69)
+        q(33,51, 34,43,38,37, 39,45,44,44, 46,35,49,33, 49,41,53,41, width=.8)
+        q(58,42, 62,8,77,13, 85,14,86,25)
+        o(86,26,2,3,2)
+        o(76,53,3.5,4.3)
+        q(60,62, 48,57,48,65, 51,73,58,74, 55,69,60,62, width=.85)
+        tube.line([(79,68),(82,72),(83,68),(86,70),(87,66)], .75)
+    elif kind == "x_tail":
+        q(29,49, 40,32,56,31, 75,31,90,45, 83,55,71,62, 46,77,29,53, 26,51,29,49, body=True)
+        q(38,39, 34,23,24+swing,7, 49,14,61,31)
+        q(42,62, 42,76,34+swing,94, 57,82,67,65)
+        q(30,48, 19,45,9+swing,37, 16+swing,50,10+swing,65, 20,61,30,53)
+        for x in (47,61):
+            q(x,35, x-5,46,x+3,63, width=1.25)
+        o(77,44,2.3,2)
+    elif kind == "plume":
+        q(26,55, 47,29,69,40, 87,43,93,54, 90,70,68,73, 48,77,27,61, 22,58,26,55, body=True)
+        q(26,55, 12,41,7+swing,43, 3+swing,53,8+swing,73, 16,72,27,61)
+        for i in range(7):
+            x = 34+i*6
+            y = 42-4*sin(i*.51)
+            q(x,y+4, x-2,y-6,x-8-swing*.35,y-16-8*sin(i*.53),width=.86)
+            if i%2==0:
+                q(x+6,y+4, x+12,58,x+3,70, width=.8)
+        for i in range(4):
+            q(48+i*6,72, 45+i*6,79,42+i*6,86+i%2*4,width=.8)
+        o(81,52,2.3,3.2)
+    elif kind == "jelly":
+        q(15,43, 11,13+pose*4,41,10+pose*4, 77,3+pose*4,86,37,
+          87,45,82,46, 74,39,67,46, 59,39,51,47, 43,40,35,47, 25,41,18,46, 15,46,15,43,body=True)
         for k in range(5):
-            path([(.2+k*.15+.038*sin(i*.34+k+pose),.46+i*(.023-.003*(k%2))) for i in range(20)])
-        for x in (.35,.55):path([(x,.37),(x+.025,.25),(x+.08,.24),(x+.105,.37)])
+            x = 25+12*k
+            length = (38,46,33,44,37)[k]
+            tube.line([(x+5*sin(t*6+k*.8+pose*1.7)*t,45+length*t)
+                       for t in (i/24 for i in range(25))], .8)
+        q(29,37, 32,19,44,31, 52,13,61,30, 67,19,74,35,width=.75)
     else:
-        tall=kind in ('x_tail','plume','large')
-        path([(.28,.53),(.42,.32),(.61,.24),(.79,.30),(.94,.49),(.89,.57),(.72,.70),(.52,.73),(.36,.63),(.28,.53)])
-        stretch=.055*pose
-        path([(.29,.49),(.06+stretch,.18),(.12+stretch,.49),(.06+stretch,.82),(.30,.57)])
-        ring(.79,.43,.024,.043)
-        if kind=='x_tail':
-            path([(.40,.34),(.68,.06),(.59,.26)]);path([(.48,.70),(.74,.95),(.65,.70)])
-        if kind=='plume':
-            for i in range(6):path([(.33+i*.067,.43-.13*sin(i*.5)),(.26+i*.075,.20-.13*sin(i*.5))])
-        if kind=='large':
-            path([(.42,.31),(.38,.14),(.50,.21),(.54,.09),(.63,.24)])
-            path([(.83,.53),(.87,.57),(.91,.51)])
-        if tall or kind=='tetra':
-            for i in range(2):path([(.49+.11*i,.34),(.46+.11*i,.52),(.51+.11*i,.67)])
-        else:path([(.38,.54),(.58,.50),(.67,.43)])
-    glow=ImageChops.add(mask.filter(ImageFilter.GaussianBlur(2*S)),mask.filter(ImageFilter.GaussianBlur(.68*S)))
-    intensity=ImageChops.add(glow,mask)
-    im=ImageOps.colorize(intensity,'black',ink)
-    im=ImageChops.screen(im,ImageOps.colorize(mask,'black','#686868'))
-    im=im.resize((w,h),Image.Resampling.LANCZOS)
-    im.putalpha(im.convert('L').point(lambda v:255 if v>5 else 0))
-    return im
+        depth = {"blue_dart":23, "minnow":18, "pink_tetra":30, "tetra":33}[kind]
+        q(28,48, 56,49-depth,70,51-depth*.72, 83,35,92,51,
+          71,54+depth,49,54+depth*.52, 35,59,28,54, 26,50,28,48, body=True)
+        q(28,48, 16,44,7+swing,25, 12+swing,50,7+swing,76, 18,68,28,54,width=.85)
+        if kind in ("pink_tetra","tetra"):
+            q(46,34, 46,23,43,16, 58,21,64,31,width=.82)
+        if kind in ("blue_dart","minnow"):
+            q(32,53, 55,58,67,45,width=.8)
+        else:
+            q(60,37, 55,50,62,61,width=.8)
+        o(77,45,1.8,2.4)
+    return tube.image()
 
-if __name__=='__main__':
+
+def crab(pose):
+    t = Tubes(34,19,"#ff466e")
+    t.curve(29,58, 32,38,50,40, 68,37,71,58, 58,84,39,73, 31,69,29,58,body=True)
+    for sign in (-1,1):
+        def mirror(pts):
+            return [(50+sign*x,y) for x,y in pts]
+        t.line(mirror([(16,53),(27,47),(36,29),(35,19),(29,27),(26,15),(25,33),(31,37)]),.9)
+        for k in range(3):
+            t.line(mirror([(16,55+k*5),(29+k*4,54+k*7),(33+k*3+pose*3,62+k*8)]),.7)
+        t.line(mirror([(7,40),(8,32)]))
+        t.oval(50+sign*8,30,1.5,2,1.2)
+    return t.image()
+
+
+def scenery():
+    # Bake glass, blurred room reflections, sand and small seabed ornaments once.
+    rng = Random(173)
+    scene = Image.new("RGB", (320,240))
+    for y in range(240):
+        for x in range(320):
+            center = max(0,1-((x-155)/175)**2)
+            light = center*exp(-((y-50)/112)**2)
+            reflection = (exp(-((y-118)/4)**2)*exp(-((x-60)/92)**2)
+                          + .68*exp(-((y-153)/8)**2)*exp(-((x-251)/68)**2))
+            pane = 5*exp(-((x-17)/3)**2) + 3*exp(-((x-298)/4)**2)
+            # Fine grain breaks up concentric colour bands after RGB565 quantization.
+            grain = rng.uniform(-2.8,2.8)
+            scene.putpixel((x,y),(int(6+4*light+pane+5*reflection+grain),
+                                  int(9+7*light+pane+11*reflection+grain*.6),
+                                  int(16+23*light+pane+15*reflection+grain)))
+    def bed(x):
+        return 222 + 1.5*sin(x*.062) + .7*sin(x*.14)
+    sand = ImageDraw.Draw(scene)
+    for x in range(7,313):
+        y = round(bed(x))
+        sand.line((x,y,x,233), fill="#180f13")
+    for _ in range(560):
+        x = rng.randrange(8,313)
+        y = min(232,int(bed(x)+1+rng.expovariate(.4)))
+        sand.point((x,y), fill=rng.choice(("#603a26","#382221","#94633c")))
+    mask = Image.new("L",scene.size)
+    ImageDraw.Draw(mask).line([(x,round(bed(x))) for x in range(7,314)],fill=255)
+    glow = mask.filter(ImageFilter.GaussianBlur(2)).point(lambda n:min(255,n*3))
+    scene = ImageChops.screen(scene,ImageOps.colorize(ImageChops.add(mask,glow),"black","#ffac39"))
+    shell = Tubes(24,15,"#da478f")
+    shell.curve(8,83, 13,37,49,27, 76,15,92,79, 48,69,8,83)
+    for n in (21,39,58,74):
+        shell.curve(n,70, n+2,55,n+6,49,width=.7)
+    star = Tubes(14,13,"#ffb547")
+    star.line([(51+(39 if i%2==0 else 18)*cos(i*pi/5-pi/2),
+                53+(39 if i%2==0 else 18)*sin(i*pi/5-pi/2)) for i in range(11)],.8)
+    for deco, x in ((shell,219),(star,74)):
+        item=deco.image()
+        scene.paste(item,(x,int(bed(x))-item.height+3),item)
+    frame = ImageDraw.Draw(scene)
+    for x,color in enumerate(("#080b10","#263447","#b1c3d4","#576371","#29323c","#1a2532","#50657d")):
+        for side in (x,319-x):
+            frame.line((side,4,side,233),fill=color)
+    for y,color in ((3,"#8a9bad"),(4,"#48505f"),(233,"#647580"),(234,"#243241"),(235,"#121923"),(238,"#080a11")):
+        frame.line((2,y,317,y),fill=color)
+    for x in (2,317):
+        frame.line((x-1,3,x+1,3),fill="#e7e8f0")
+    return scene
+
+
+if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    choices=Image.new('RGB',(8*80,48),'#061021')
+    choices = Image.new("RGB", (8*80,48), "#091020")
     for index,(kind,w,h,ink) in enumerate(KINDS):
         for pose in range(2):
-            im=sprite(kind,w,h,ink,pose)
-            for side,img in [('r',im),('l',ImageOps.mirror(im))]:
-                bmp565(OUT/f'{kind}-{side}{pose}.bmp',img)
-            if pose==0:choices.paste(im,(index*80+(80-w)//2,(48-h)//2),im)
-    choices.save(OUT/'choices.png')
+            image = portrait(kind,w,h,ink,pose)
+            for side,art in (("r",image),("l",ImageOps.mirror(image))):
+                bmp565(OUT/f"{kind}-{side}{pose}.bmp",art)
+            if pose==0:
+                icon = image.copy()
+                icon.thumbnail((76,46), Image.Resampling.LANCZOS)
+                choices.paste(icon,(index*80+(80-icon.width)//2,(48-icon.height)//2),icon)
+    choices.save(OUT/"choices.png")
+    bmp565(OUT/"glass.bmp",scenery())
+    for pose in range(2):
+        bmp565(OUT/f"crab{pose}.bmp",crab(pose))

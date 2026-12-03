@@ -79,6 +79,7 @@ local function crab(index, now)
   local phase = now * 0.68 + 2.5 * index
   local x = math.floor(160 + math.sin(phase * 0.29 + index) * 120)
   local y = tank.bottom - 5
+  if neon then neon.crab(canvas,x,tank.bottom,phase);return end
   local stride = math.floor(math.sin(phase * 5) * 2 + 0.5)
   local function line(x1,y1,x2,y2)
     lv_canvas_draw_line(canvas, x+x1, y+y1, x+x2, y+y2, crab_style.color, 255, 1)
@@ -220,12 +221,20 @@ local function render(first)
   end
   end
   for _, b in ipairs(tank.bubbles) do
-    circle(b.x, b.y, b.r, 0x469CFF)
+    if neon then
+      local r=math.max(1,b.r-1)
+      circle(b.x,b.y,r+1,0x203654)
+      circle(b.x,b.y,r,0xA9CEF5)
+    else
+      circle(b.x, b.y, b.r, 0x469CFF)
+    end
   end
 
-  for i,plant in ipairs(tank.plants) do
-    local tip_x=tank:plant_tip(plant,i)
-    if not neon then draw_plant(canvas,plant.kind,plant.x,tank.bottom-2,plant.height,tip_x-plant.x) end
+  if not neon then
+    for i,plant in ipairs(tank.plants) do
+      local tip_x=tank:plant_tip(plant,i)
+      draw_plant(canvas,plant.kind,plant.x,tank.bottom-2,plant.height,tip_x-plant.x)
+    end
   end
 
   for i = 1, tank.config.crabs do crab(i, now) end
