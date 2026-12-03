@@ -104,7 +104,7 @@ Aquarium.defaults = {
   plants=3, plant_style=3, bubbles=6, crabs=1, interval=-1, sound=2, portion=2, hunger=2
 }
 local reef_defaults = {style=1, chibi_plants=2, reef_bg=5, reef_density=2, reef_air=2, reef_light=1,
-  seahorse=1,starfish=1,snail=1,coral=1,
+  seahorse=1,starfish=1,snail=1,coral=1,neon_fps=30,
   fishing=0,difficulty=3,
   reef_slot1=0, reef_slot2=2, reef_slot3=10, reef_slot4=3, reef_slot5=4, fish_image=0, bg_image=0}
 Aquarium.reef_presets={{2,1,1,1,1,1},{4,2,2,1,2,1},{4,4,4,3,3,2}}
@@ -150,6 +150,7 @@ local intervals = {[-1]=true, [0]=true, [15]=true, [30]=true, [60]=true, [120]=t
 
 function Aquarium.valid(c)
   if type(c) ~= "table" or not intervals[c.interval] then return false end
+  if c.neon_fps~=30 and c.neon_fps~=60 then return false end
   for key, limit in pairs(limits) do
     local n = c[key]
     if type(n) ~= "number" or n % 1 ~= 0 or n < 0 or n > limit then return false end

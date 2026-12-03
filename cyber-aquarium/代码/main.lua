@@ -22,10 +22,17 @@ local function open_neon()
   return dofile(directory.."/neon.lua").new(directory)
 end
 tank.angling=dofile(directory.."/fishing.lua").new()
-local function frame_period()
-  return tank.config.style==3 and 40 or 33
+local function target_fps()
+  if tank.config.style==4 then return tank.config.neon_fps end
+  return tank.config.style==3 and 25 or 30
 end
-local frames = {count=0, fps=0, period=frame_period()}
+local function frame_period(target,index)
+  -- The firmware takes whole milliseconds. Three 60 FPS frames span 50 ms.
+  if target==60 then return index%3==0 and 16 or 17 end
+  return target==25 and 40 or 33
+end
+local frames = {count=0, fps=0, target=target_fps()}
+frames.period=frame_period(frames.target,0)
 
 local root = lv_scr_act()
 lv_obj_clean(root)
@@ -301,11 +308,15 @@ local function tick()
     return
   end
   local now_ms = millis()
-  local period=frame_period()
+  local target=target_fps()
+  if target~=frames.target then
+    frames.target,frames.fps=target,0
+    sample_start,sample_count=now_ms,0
+  end
+  local period=frame_period(target,frames.count+1)
   if period~=frames.period then
     timer:interval(period)
-    frames.period,frames.fps=period,0
-    sample_start,sample_count=now_ms,0
+    frames.period=period
   end
   local elapsed = ((now_ms - last_ms) & 0x7fffffff) / 1000
   local dt = math.min(elapsed, 0.16)

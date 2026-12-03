@@ -138,6 +138,7 @@ details{margin-top:15px;border-top:1px solid var(--line);padding-top:12px}summar
 <label class="upload">背景图片<input id="bgFile" type="file" accept="image/jpeg,image/png"></label>
 <label class="upload">鱼图 · 透明 PNG，鱼头向右<input id="fishFile" type="file" accept="image/png"></label></details></fieldset>
 <fieldset disabled id="scene"><legend>缸景</legend><div class="section-head"><h2 aria-hidden="true">缸景</h2></div>
+<div class="row" id="neonFpsRow" hidden><label for="neon_fps">目标帧率</label><select id="neon_fps"><option value="30">30 FPS</option><option value="60">60 FPS</option></select></div>
 </fieldset>
 
 <fieldset disabled id="feeding"><legend>投喂</legend><div class="section-head"><h2 aria-hidden="true">投喂</h2></div><div class="feed-grid"><div class="row"><label for="interval">自动间隔</label><select id="interval"><option value="-1">随机 30–60 秒</option><option value="15">15 秒</option><option value="30">30 秒</option><option value="60">1 分钟</option><option value="120">2 分钟</option><option value="300">5 分钟</option><option value="0">关闭</option></select></div>
@@ -167,7 +168,7 @@ const groups = {
   scene: [["bubbles","气泡上限",12],["crabs","线条螃蟹",2]]
 };
 const byId = id => document.getElementById(id);
-const fields = ["style","fishing","difficulty","interval","sound","portion","hunger","plants","plant_style","chibi_plants",...EspressoUI.fieldNames];
+const fields = ["style","neon_fps","fishing","difficulty","interval","sound","portion","hunger","plants","plant_style","chibi_plants",...EspressoUI.fieldNames];
 let reefPresets=[],assetDir="",savedConfig={},images={fish_image:0,bg_image:0};
 const stockLimits = {small:10,big:10,garden:6,corals:3,reefLife:6,chibiSmall:10,chibiBig:10};
 const lineCards=new Map();
@@ -246,6 +247,7 @@ function updateLimits() {
     }
   }
   const neon=byId("style").value==="4";
+  byId("neonFpsRow").hidden=!neon;
   byId("reefLife").hidden=!neon;
   byId("coralsTotal").hidden=!neon;
   lineCards.get("coral").card.hidden=!neon;

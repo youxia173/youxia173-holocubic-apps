@@ -84,7 +84,7 @@ end
 
 function Web:start(tank, mic, get_reef, frames)
   local function state()
-    return {version="1.3.6", fps=frames.fps, frames=frames.count, period=frames.period,
+    return {version="1.3.7", fps=frames.fps, frames=frames.count, period=frames.period,
       swim_backend=tank.config.style==4 and (tank.swim_advance and "C" or "Lua") or nil,
       asset_dir=self.directory.."/espresso", random_bg=tank.reef and tank.reef.random_bg, notice=self.notice, config=self.config, revision=self.revision, token=self.token, mic=mic.state,
       rms=math.floor(mic.rms + 0.5), feeds=tank.feeds, last_feed=tank.last_feed,
@@ -130,6 +130,10 @@ function Web:start(tank, mic, get_reef, frames)
   self:register(httpd.GET, "/state", function() return response(state()) end)
   self:register(httpd.POST, "/settings", function(req)
     local doc = decode(req.getbody())
+    -- Older settings clients omit the frame rate when editing another field.
+    if doc and type(doc.config)=="table" and doc.config.neon_fps==nil then
+      doc.config.neon_fps=self.config.neon_fps
+    end
     if not doc or not self.aquarium.valid(doc.config) then return response({error="invalid"}, "400 Bad Request") end
     if doc.token ~= self.token then return response({error="expired"}, "403 Forbidden") end
     if doc.revision ~= self.revision then return response({error="conflict"}, "409 Conflict") end

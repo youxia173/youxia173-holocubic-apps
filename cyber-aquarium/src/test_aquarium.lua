@@ -325,9 +325,11 @@ end
 assert(meal.eaten==portion and #meal.food==0, "fish should finish a normal meal before food expires")
 
 local old = config({large=1,plume=0,tetra=1,crabs=2})
-old.portion, old.hunger = nil, nil
+old.portion, old.hunger, old.neon_fps = nil, nil, nil
 assert(not aquarium.valid(old))
 local upgraded = aquarium.saved_config(old)
+assert(upgraded.neon_fps==30 and aquarium.valid(config({neon_fps=60})))
+assert(not aquarium.valid(config({neon_fps=55})))
 assert(upgraded.portion==2 and upgraded.hunger==2 and upgraded.large==1 and upgraded.plume==0 and upgraded.crabs==2)
 assert(not aquarium.valid(config({portion=0})) and not aquarium.valid(config({hunger=4})))
 for tier, range in ipairs({{3,5},{4,6},{6,8}}) do

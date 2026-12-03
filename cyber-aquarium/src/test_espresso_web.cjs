@@ -40,7 +40,7 @@ const keys=vm.runInContext("fields.slice()",ctx);
 let state={revision:1,token:"fixture",asset_dir:"/sd/apps/CyberAquarium/espresso",random_bg:2,
   reef_presets:[[2,1,1,1,1,1],[4,2,2,1,2,1],[4,4,4,3,3,2]],
   config:Object.fromEntries(keys.map(k=>[k,0]))};
-Object.assign(state.config,{style:1,chibi_plants:2,hunger:2,portion:2,reef_bg:5,reef_density:2,interval:60,
+Object.assign(state.config,{style:1,neon_fps:30,chibi_plants:2,hunger:2,portion:2,reef_bg:5,reef_density:2,interval:60,
   reef_slot1:1,reef_slot2:2,reef_slot3:10,reef_slot4:3,reef_slot5:4,fish_image:0,bg_image:0});
 state.reef_presets[1].forEach((n,i)=>state.config["reef_count"+(i+1)]=n);
 ctx.state=structuredClone(state);vm.runInContext("syncForm(state)",ctx);
@@ -121,13 +121,18 @@ function flush(){
   await flush();assert.equal(lastRequest.config.style,3);assert.equal(lastRequest.config.chibi1,4);
   assert.equal(lastRequest.config.chibi_plants,6);
   nodes.neonStyle.click();
+  assert.equal(nodes.neonFpsRow.hidden,false);
+  assert.equal(nodes.neon_fps.value,"30");
+  edit("neon_fps",60);
   assert.equal(nodes.gardenGrid.children[3].hidden,false);
   assert.equal(nodes.reefLife.hidden,false);
   nodes.gardenGrid.children[3].children[3].children[2].click();
   for(const card of nodes.reefLifeGrid.children)card.children[3].children[2].click();
   await flush();
   for(const key of ["coral","seahorse","starfish","snail"])assert.equal(lastRequest.config[key],1);
+  assert.equal(lastRequest.config.neon_fps,60);
   nodes.lineStyle.click();await flush();
+  assert.equal(nodes.neonFpsRow.hidden,true);assert.equal(lastRequest.config.neon_fps,60);
   assert.equal(nodes.reefLife.hidden,true);
   nodes.home.href="/main";
   nodes.home.click({preventDefault(){throw Error("clean form should use native navigation")}});
