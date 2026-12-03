@@ -14,6 +14,7 @@ local swim_checked=false
 local function open_neon()
   if not tank.buddy_ai then
     tank.buddy_ai=dofile(directory.."/jelly-buddies.lua")
+    tank.buddy_ai.motion=dofile(directory.."/neon/buddy-motion.lua")
     tank.buddy_ai.configure(tank,tank.config)
   end
   if not swim_checked then

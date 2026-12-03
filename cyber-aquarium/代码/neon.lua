@@ -134,55 +134,67 @@ function M.new(dir)
     lv_canvas_draw_img(canvas,math.floor(x)-17,math.floor(bed)-15,sprite("crab"..pose,34,19))
   end
   local function pixel(v) return math.floor(v+.5) end
-  -- Paths are in tool space. The pole starts behind the grip, with its
-  -- last bamboo joint lashed to the near edge of the hoop.
-  local bamboo={
-    {0xa56e36,2, {-4,0,34,0}},
-    {0xffd281,1, {-4,-.5,34,-.5}},
-    {0xb18548,2, {8,-1,8,1}}, {0xb18548,2, {19,-1,19,1}},
-    {0xffe5a3,2, {30,-1,31,1}}, {0xffe5a3,2, {33,-1,34,1}}
-  }
-  local mesh={
-    {0x62b8ce,1, {-11,0,-10,-5,-6,-11,-1,-16,2,-16,7,-10,10,-4,11,0}},
-    {0x468198,1, {-9,-5,-3,-2,3,-6,7,-9}},
-    {0x488fa5,1, {-6,-11,0,-7,7,-3,10,-4}},
-    {0x67b8bc,1, {-6,-2,-1,-6,4,-12}}, {0x539bac,1, {-3,-13,2,-10,6,-8}},
-    {0x7ad6da,1, {-8,-2,-4,-7,-1,-11,1,-15}},
-    {0x57d5df,1, {-11,0,-8,-2,-3,-3,3,-3,8,-2,11,0}},
-    {0xb6ffff,1, {-11,0,-8,2,-3,3,3,3,8,2,11,0}}
-  }
-  local function draw_paths(canvas,paths,x,y,ux,uy,vx,vy)
-    for _,path in ipairs(paths) do
-      local vertices=path[3]
-      path.screen=path.screen or {}
-      local screen=path.screen
-      for i=1,#vertices,2 do
-        local u,v=vertices[i],vertices[i+1]
-        screen[i],screen[i+1]=pixel(x+u*ux+v*vx),pixel(y+u*uy+v*vy)
-      end
-      line(canvas,screen,path[1],path[2])
+  -- Keep one decoded page and one clipped tile for each active character.
+  -- Only a page change reads a PNG from SD. Net tracking uses the same frame.
+  local clips={}
+  local function alpha_canvas(w,h)
+    local format=LV_IMG_CF_TRUE_COLOR_ALPHA or LV_IMG_CF_TRUE_COLOR_CHROMA_KEYED
+    local id=format and lv_canvas_create(lv_scr_act(),w,h,format)
+    if id and id>0 then
+      lv_obj_add_flag(id,LV_OBJ_FLAG_HIDDEN)
+      return id
     end
   end
+  local function close_clip(clip)
+    if clip.tile then lv_obj_del(clip.tile) end
+    if clip.sheet then lv_obj_del(clip.sheet) end
+  end
+  local function draw_buddy(canvas,tank,a,now)
+    local art=a.art
+    local clip=clips[a.name]
+    if not clip then
+      clip={tile=alpha_canvas(art.w,art.h)}
+      if clip.tile then
+        clip.sheet=alpha_canvas(art.w,art.h*art.perPage)
+        clip.tile_src={canvas_id=clip.tile}
+        if clip.sheet then clip.sheet_src={canvas_id=clip.sheet} end
+      end
+      clips[a.name]=clip
+    end
+    local side=a.side>0 and "r" or "l"
+    local x=pixel(a.x)-(a.side>0 and art.footX or art.w-1-art.footX)
+    local y=pixel(a.y)+17-art.footY
+    if not clip.tile then
+      lv_canvas_draw_img(canvas,x,y,image_dir.."buddy-frames/"..a.name.."-"..side.."-ready.png")
+      return
+    end
+    local index=tank.buddy_ai.frame(a,now)-1
+    local page=index//art.perPage
+    if page~=clip.page or side~=clip.side then
+      local path=image_dir.."buddy-frames/"..a.name.."-"..side..page..".png"
+      if clip.sheet then
+        lv_canvas_fill_bg(clip.sheet,LV_IMG_CF_TRUE_COLOR_ALPHA and 0 or 0x00ff00,0)
+        lv_canvas_draw_img(clip.sheet,0,0,path)
+      end
+      clip.page,clip.side,clip.path,clip.index=page,side,path,nil
+    end
+    if index~=clip.index then
+      lv_canvas_fill_bg(clip.tile,LV_IMG_CF_TRUE_COLOR_ALPHA and 0 or 0x00ff00,0)
+      lv_canvas_draw_img(clip.tile,0,-(index%art.perPage)*art.h,clip.sheet_src or clip.path)
+      clip.index=index
+    end
+    lv_canvas_draw_img(canvas,x,y,clip.tile_src)
+  end
   function renderer.buddies(canvas,tank,now)
+    for name,clip in pairs(clips) do
+      if tank.config[name]==0 then close_clip(clip);clips[name]=nil end
+    end
     if not tank.buddy_jellies then return end
     for _,f in ipairs(tank.buddy_jellies) do
       local frame=math.floor(now*3.6+f.phase)%4
       lv_canvas_draw_img(canvas,pixel(f.x)-7,pixel(f.y)-10,sprite("buddy-jelly"..frame,15,21))
     end
-    for _,a in ipairs(tank.buddies) do
-      local x,y=pixel(a.x),pixel(a.y)
-      local _,_,hx,hy,ux,uy,vx,vy=tank.buddy_ai.net(a,now)
-      local pose=tank.buddy_ai.pose(a,now)
-      local side=a.side>0 and "-r" or "-l"
-      lv_canvas_draw_img(canvas,x-20,y-20,sprite(a.name..side..pose,40,40))
-      local skin=a.name=="spongebob" and 0xffdb43 or 0xff90bc
-      local elbow=pose==3 and 11 or (pose==4 and 16 or 13)
-      line(canvas,{x+elbow*a.side,y+(a.name=="spongebob" and 3 or -5),pixel(hx),pixel(hy)},skin,2)
-      draw_paths(canvas,bamboo,hx,hy,ux,uy,vx,vy)
-      local center=tank.buddy_ai.hoopCenter
-      draw_paths(canvas,mesh,hx+center*ux,hy+center*uy,ux,uy,vx,vy)
-      line(canvas,{pixel(hx-vx),pixel(hy-vy),pixel(hx+vx),pixel(hy+vy)},skin,2)
-    end
+    for _,a in ipairs(tank.buddies) do draw_buddy(canvas,tank,a,now) end
   end
   function renderer.fish(canvas,f,now,x,y,scale)
     local rate=swim_rates[f.id] or 4.5
@@ -234,6 +246,7 @@ function M.new(dir)
     end
   end
   function renderer.close()
+    for _,clip in pairs(clips) do close_clip(clip) end
     for k,src in pairs(cache) do
       if type(src)=="table" then lv_obj_del(src.canvas_id) end
       cache[k]=nil

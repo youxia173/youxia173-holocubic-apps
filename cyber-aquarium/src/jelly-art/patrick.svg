@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="224" viewBox="0 0 320 224">
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<!-- Relaxed off-hand, tapered crown and rounded belly in one silhouette. -->
+<path stroke="#ffa5c5" stroke-width="3.1" d="M65 157q-5-13 1-27-13 3-25-5-12-7-15-15-2-5 4-4l29 8q11 3 20-6 8-12 10-28 4-25 17-40 9-11 15-8 6 2 0 12-8 17 1 42 3 12 14 21 7 8 11 18l10 11q4 6 2 11-5 6-11 0l-4-4q3 8 0 17"/>
+<path stroke="#e781ac" stroke-width="1.8" d="M72 125q5-1 8-8m44 13q11 5 13 14m-33-6q2 4 6 1m-48 6 2 1m13-18 1 0m33-54 1 1m-24 77 2 1"/>
+<!-- Two eggs sharing an eye line, with looking-right pupils. -->
+<g stroke="#fff4dc" stroke-width="2.7"><path d="M94 96c-1-10 3-18 8-18s9 8 7 17q-2 10-8 10-6 0-7-9Z"/><path d="M109 87q2-11 8-11 8 1 7 13-1 13-8 14-5 1-7-4"/></g>
+<path stroke="#d2ebff" stroke-width="2.9" d="m104 91 0 4m15-7 0 4"/>
+<path stroke="#fc82ad" stroke-width="2.9" d="m93 75 9-2m9-1 8-4"/>
+<path stroke="#ff86ac" stroke-width="2.4" d="M88 107q-1-5 4-6m-3 6q18 13 39-5-4 20-19 23-13 1-19-18Z"/>
+<path stroke="#ffb8c8" stroke-width="1.8" d="M101 121q8-8 17-6"/>
+<!-- Floral shorts follow the sweep of the waist. -->
+<path stroke="#acfa67" stroke-width="3" d="M64 154q35 10 77-3 5 8 5 21l-9 6-19-1-7-4q-9 2-14 7l-25 0-12-7q0-11 4-19Z"/>
+<path stroke="#67cc66" stroke-width="1.6" d="M62 159q33 10 80-4m-30 17 4-5"/>
+<g stroke="#cd8af2" stroke-width="1.7"><path d="M72 163q5-2 6 2 2-6 5-4 3 2-1 6 7 0 6 3-2 4-8 0-1 7-4 5-3-2 0-6-7 1-6-2Z"/><path d="M126 160q4-4 6-1 1 2-1 4 7-1 7 2-1 4-7 2 0 6-3 5-4-1-1-6-5 2-6-1 0-3 5-3Z"/></g>
+<!-- Planted star points carry the weight. -->
+<path stroke="#ffa5c5" stroke-width="3" d="M74 181q-3 11 1 19 1 4 7 2 11-4 17-22m19-2q1 12 10 20 4 4 8-1 4-7 1-18"/>
+<path stroke="#e880a1" stroke-width="1.5" d="M78 197q3 1 6-1m45-4 3 1"/>
+</g></svg>

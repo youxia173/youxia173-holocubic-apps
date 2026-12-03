@@ -1,5 +1,16 @@
 local Aquarium=dofile("cyber-aquarium/代码/aquarium.lua")
 local ai=dofile("cyber-aquarium/代码/jelly-buddies.lua")
+ai.motion=dofile("cyber-aquarium/代码/neon/buddy-motion.lua")
+for _,art in pairs(ai.motion) do
+  local a={art=art,mode="sweep",started=0}
+  for i=0,art.bottom-art.apex-1 do
+    assert(ai.frame(a,i/60)==art.apex+i,"60 Hz must advance one pose every tick")
+    local ms=math.floor(i*1000/60+.5)
+    assert(ai.frame(a,ms/1000)==art.apex+i,"millisecond timer must not repeat or skip a pose")
+    if i%2==0 then assert(ai.frame(a,(i/2)/30)==art.apex+i,"30 Hz must use the same timeline") end
+  end
+end
+
 local function config()
   local c={}
   for k,v in pairs(Aquarium.defaults) do c[k]=v end
@@ -28,23 +39,21 @@ local function check(rate,sponge,patrick,regular)
     tank:step(tank.time+1/rate,1/rate)
     for _,a in ipairs(tank.buddies) do
       assert(math.abs(a.y+17-(222+1.5*math.sin(a.x*.062)+.7*math.sin(a.x*.14)))<.01)
-      local nx,ny,hx,hy,ux,uy,vx,vy,theta=ai.net(a,tank.time)
-      local rx,ry=nx+ai.pocketDepth*vx-hx,ny+ai.pocketDepth*vy-hy
-      assert(math.abs(rx*ux+ry*uy-ai.hoopCenter)<.001 and math.abs(rx*vx+ry*vy)<.001,
-        "rim must stay on the pole at a fixed distance from the hand")
-      assert(math.abs(hx-a.x)<=15 and math.abs(hy-a.y)<=6,"grip must stay within arm's reach")
+      local index=ai.frame(a,tank.time)
+      local nx,ny=ai.net(a,tank.time)
+      assert(a.art[index] and math.abs(nx-a.x-a.side*a.art[index][1])<.001)
+      assert(math.abs(ny-a.y-a.art[index][2])<.001)
       if a.mode=="sweep" then
-        local prev=sweeps[a]
-        if prev then
-          assert(theta<=prev.angle and ny>=prev.y-.15,"pole must rotate downwards")
+        local previous=sweeps[a]
+        if previous then
+          assert(index>=previous.index,"cast must play forward")
         else
-          assert(ny<a.target.y-12,"raised net must clear the bell before the swing")
+          assert(ny<a.target.y,"start the cast above the jelly")
         end
-        sweeps[a]={x=prev and prev.x or nx,y=ny,angle=theta}
+        sweeps[a]={index=index,meshY=ny,jellyY=a.target.y}
       else
         if a.mode=="hold" and sweeps[a] then
-          assert(ny>sweeps[a].y and vy>.6,"contact must occur from above")
-          assert((nx-sweeps[a].x)*a.side>14,"net must sweep forward in an arc")
+          assert(sweeps[a].meshY<sweeps[a].jellyY,"contact must come from above")
         end
         sweeps[a]=nil
       end

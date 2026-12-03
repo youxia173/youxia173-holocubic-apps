@@ -353,84 +353,7 @@ def plant_choices():
     sheet.save(OUT/"plants.png",optimize=True)
 
 
-class BuddyTubes(Tubes):
-    """Bend the upper body around the planted feet before rasterizing its outline."""
-    def __init__(self, ink, pose):
-        super().__init__(40, 40, ink, outline=True)
-        self.lean, self.squash = [(0,0),(5,3),(-3,1),(-12,17),(13,8),(-3,-3)][pose]
-
-    def line(self, points, width=1, body=False, ink=None):
-        shaped = []
-        for x,y in points:
-            height = (95-y)/95
-            shaped.append((x+self.lean*height, y+self.squash*height))
-        super().line(shaped,width,body,ink)
-
-
-def buddy_portrait(kind, pose):
-    gold, pink = "#ffdc26", "#ff80ad"
-    white, blue = "#fff7df", "#69caff"
-    p = BuddyTubes(gold if kind == "spongebob" else pink, pose)
-    stride = [0,13,-13,7,-14,3][pose]
-    if kind == "spongebob":
-        # Scallops and a handful of pores keep the sponge readable at native size.
-        p.curve(21,13, 23,3,32,9, 37,13,43,8, 49,3,56,8, 62,12,68,8,
-                80,4,79,15, 76,22,80,27, 84,31,79,37, 76,42,80,47,
-                83,55,77,60, 50,65,21,58, 16,54,20,47, 24,42,19,36,
-                15,31,20,26, 24,21,21,13, width=1.25)
-        for x,y,r in [(27,20,3),(26,47,3.3),(73,15,2.4),(71,52,3.1)]:
-            p.oval(x,y,r,r*.82,.66,"#e5ac31")
-        for x in (45,60):
-            p.oval(x,28,7.8,10.5,1,white)
-            p.oval(x+1.6,28,2.4,3.5,.92,blue)
-            p.line([(x-2,17),(x-4,12)],.75,white)
-        p.curve(57,39,70,33,63,41,width=.85)
-        p.curve(32,41,47,57,68,42,width=.95,ink="#ffc55a")
-        p.line([(46,48),(46,54),(51,55),(52,49),(53,55),(58,54),(58,48)],.73,ink=white)
-        p.line([(20,59),(21,69),(77,70),(78,60)],1,ink=white)
-        p.line([(35,61),(40,67),(47,61),(54,68),(61,61)],.7,ink=white)
-        p.line([(49,63),(46,69),(50,74),(53,69),(49,63)],1,ink="#ff6248")
-        p.line([(21,69),(23,77),(75,77),(77,70)],1.2,ink="#e99c4d")
-        for x,shift in [(35,stride),(63,-stride)]:
-            lift = 7 if shift<0 and pose in (1,2) else 0
-            p.line([(x,78),(x+max(2,shift*.7),84-lift/2),(x+shift,89-lift)],1)
-            p.line([(x+shift,87-lift),(x+shift,94-lift)],1.2,ink=white)
-            p.line([(x+shift-2,95-lift),(x+shift+8,95-lift),(x+shift+9,93-lift)],1.5,ink="#9caee2")
-        p.curve(19,61,15,65,12,72,9,75,8,72,width=.9)
-        # Leave the forearm to the renderer so the hand follows the rotating pole.
-        p.line([(79,60),(84,56)],1)
-    else:
-        # One continuous pink contour ties the crown, raised arms and belly together.
-        p.curve(21,66,24,57,19,52,8,45,5,35,4,31,10,34,
-                24,40,31,40,34,24,48,7,54,0,56,11,58,26,65,40,
-                74,42,86,34,96,28,89,41,86,48,77,53,75,58,79,66,width=1.3)
-        for x,y in [(46,36),(56,35)]:
-            p.oval(x,y,4.6,8, .91,white)
-            p.line([(x+1,y),(x+1,y+3)],.85,ink="#8fbaff")
-        p.line([(40,25),(46,24)],.84)
-        p.line([(53,22),(58,23)],.84)
-        p.curve(39,47,51,56,66,45,59,60,48,54,width=.9)
-        p.curve(48,61,51,64,54,61,width=.67)
-        p.curve(21,66,50,73,79,66,85,73,79,82,67,86,61,82,
-                51,77,39,84,28,87,20,81,18,75,21,66,width=1.25,ink="#a1f052")
-        for x,y in [(30,74),(66,76)]:
-            p.line([(x-5,y),(x-1,y-1),(x,y-4),(x+2,y-1),(x+5,y),(x+2,y+2),(x,y+5),(x-1,y+2),(x-5,y)],.7,ink="#da76fc")
-        for x,shift in [(33,stride),(67,-stride)]:
-            lift = 6 if shift<0 and pose in (1,2) else 0
-            p.curve(x-6,84,x-5,93-lift,x+shift,95-lift,x+shift+4,96-lift,x+6,85,width=1.1)
-    return p.image()
-
-
-def build_buddies():
-    sheet = Image.new("RGBA",(128,48))
-    for i,name in enumerate(("spongebob","patrick")):
-        for pose in range(6):
-            art = buddy_portrait(name,pose)
-            art.save(OUT/f"{name}-r{pose}.png")
-            ImageOps.mirror(art).save(OUT/f"{name}-l{pose}.png")
-            if pose == 0:
-                sheet.alpha_composite(art,(i*64+12,4))
-    sheet.save(OUT/"buddies.png")
+def build_buddy_jellies():
     for i in range(4):
         bell=portrait("jelly",29,43,"#f660ff",2*i)
         bell.resize((15,21),Image.Resampling.LANCZOS).save(OUT/f"buddy-jelly{i}.png")
@@ -484,7 +407,7 @@ if __name__ == "__main__":
     build_creatures(REEF_LIFE, "reef-life.png")
     for level in range(8):
         lure_light(level).save(OUT/f"lure{level}.png")
-    build_buddies()
+    build_buddy_jellies()
     bubble_frames()
     plant_choices()
     bmp565(OUT/"glass.bmp",scenery())
