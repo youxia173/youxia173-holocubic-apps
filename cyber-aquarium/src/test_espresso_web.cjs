@@ -55,7 +55,8 @@ function flush(){
   assert.doesNotMatch(html,/<button[^>]*type="submit"/i);
   assert.equal(nodes.espresso.hidden,true);
   const gardenIcons=nodes.gardenGrid.children.map(card=>card.children[1]);
-  assert.deepEqual(gardenIcons.map(icon=>icon.style["--neon-x"]),["0%","50%","100%"]);
+  assert.deepEqual(gardenIcons.map(icon=>icon.style["--neon-x"]),[0,1,2,3].map(i=>(i*100/3)+"%"));
+  assert.equal(nodes.gardenGrid.children[3].hidden,true);
   const small=nodes.smallGrid.children[0],steppers=small.children[3].children;
   assert.equal(steppers[0].disabled,true);
   for(let i=0;i<10;i++)steppers[2].click();
@@ -63,7 +64,7 @@ function flush(){
   assert.equal(nodes.smallGrid.children[1].children[3].children[2].disabled,true);
   const big=nodes.bigGrid.children.map(card=>card.children[3].children);
   assert.equal(nodes.smallGrid.children.length,4);assert.equal(big.length,4);
-  const plants=nodes.gardenGrid.children.map(card=>card.children[3].children);
+  const plants=nodes.gardenGrid.children.slice(0,3).map(card=>card.children[3].children);
   assert.equal(plants.length,3);
   for(let i=0;i<6;i++)plants[i%3][2].click();
   assert.equal(nodes.gardenTotal.textContent,"6 / 6 丛");assert.ok(plants.every(step=>step[2].disabled));
@@ -119,6 +120,15 @@ function flush(){
   assert.equal(nodes.espresso.hidden,true);
   await flush();assert.equal(lastRequest.config.style,3);assert.equal(lastRequest.config.chibi1,4);
   assert.equal(lastRequest.config.chibi_plants,6);
+  nodes.neonStyle.click();
+  assert.equal(nodes.gardenGrid.children[3].hidden,false);
+  assert.equal(nodes.reefLife.hidden,false);
+  nodes.gardenGrid.children[3].children[3].children[2].click();
+  for(const card of nodes.reefLifeGrid.children)card.children[3].children[2].click();
+  await flush();
+  for(const key of ["coral","seahorse","starfish","snail"])assert.equal(lastRequest.config[key],1);
+  nodes.lineStyle.click();await flush();
+  assert.equal(nodes.reefLife.hidden,true);
   nodes.home.href="/main";
   nodes.home.click({preventDefault(){throw Error("clean form should use native navigation")}});
   hold=true;nodes.reefStyle.click();

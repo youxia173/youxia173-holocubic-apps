@@ -4,7 +4,31 @@ local function line(canvas, points, color, width)
   lv_canvas_draw_line(canvas, points, #points//2, {color=color, width=width})
 end
 
+-- Each path continues from a fork in the stem. Tips carry a small white-pink bud.
+local coral_branches={
+  {0,0,0,8,-2,15,-6,21,-8,29},{-2,15,3,21,5,31},
+  {-3,17,-8,21,-13,23,-15,27},{-8,21,-10,27,-11,31},
+  {2,20,8,23,12,28},{8,23,14,24,16,26},{-1,12,4,17,8,19,10,22}
+}
+local function coral(canvas,p,bottom,sway)
+  local points={}
+  for _,branch in ipairs(coral_branches) do
+    for i=1,#branch,2 do
+      local t=branch[i+1]/32
+      points[i]=math.floor(p.x+branch[i]+sway*t*t+.5)
+      points[i+1]=math.floor(bottom-p.height*t+.5)
+    end
+    local n=#branch
+    lv_canvas_draw_line(canvas,points,n//2,{color=0x792958,width=3})
+    lv_canvas_draw_line(canvas,points,n//2,{color=0xFF71BB,width=1})
+    local tip={points[n-1],points[n],points[n-1]+1,points[n]}
+    line(canvas,tip,0xFFA4CB,3)
+    line(canvas,tip,0xFFF1FF,1)
+  end
+end
+
 function M.plant(canvas, p, bottom, sway, draw_leaves)
+  if p.kind=="coral" then coral(canvas,p,bottom,sway);return end
   if p.kind=="pennywort" then
     draw_leaves(canvas,p.kind,p.x,bottom,p.height,sway,true)
     return
@@ -65,13 +89,14 @@ function M.new(dir)
       local bed=222+1.5*math.sin(p.x*.062)+.7*math.sin(p.x*.14)
       M.plant(canvas,p,math.floor(bed+.5),tip-p.x,draw_leaves)
     end
+    for _,f in ipairs(tank.floor_stock) do renderer.fish(canvas,f,tank.time,f.x,f.y) end
   end
   function renderer.crab(canvas,x,bottom,phase)
     local pose=math.floor(phase*4)%2
     lv_canvas_draw_img(canvas,x-17,bottom-14,art("crab"..pose))
   end
   function renderer.fish(canvas,f,now,x,y)
-    local rate=f.id=="jelly" and 1.7 or 3.4
+    local rate=(f.id=="starfish" or f.id=="snail") and .85 or (f.id=="jelly" and 1.7 or 3.4)
     local pose=math.floor(now*rate+f.phase)%2
     local key=f.id..(f.facing>0 and "-r" or "-l")..pose
     lv_canvas_draw_img(canvas,math.floor(x-f.species.half_width),math.floor(y-f.species.half_height),art(key))

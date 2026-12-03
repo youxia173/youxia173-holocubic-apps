@@ -15,6 +15,10 @@ KINDS = [
     ("large", 73, 49, "#478dff"), ("jelly", 29, 43, "#f660ff"),
 ]
 S = 6
+REEF_LIFE = [
+    ("starfish", 24, 19, "#ff9659"), ("snail", 30, 18, "#ffd650"),
+    ("seahorse", 25, 46, "#ff9950"),
+]
 
 
 class Tubes:
@@ -94,6 +98,37 @@ def portrait(kind, w, h, ink, pose):
         for i in range(4):
             q(48+i*6,72, 45+i*6,79,42+i*6,86+i%2*4,width=.8)
         o(81,52,2.3,3.2)
+    elif kind == "seahorse":
+        # Crown, trumpet snout and a curling, prehensile tail.
+        q(33,32, 21,23,39,15, 47,10,56,14, 64,18,67,23,
+          77,27,91,26, 94,27,91,32, 79,34,63,31, 54,32,52,37,
+          79,52,61,70, 46,80,49,85, 52,92,62,85, 62,82,60,81,
+          71,80,69,87, 62,99,47,93, 33,87,41,73, 46,64,35,55,
+          22,44,33,32, body=True)
+        tube.line([(34,17),(33,8),(42,12),(50,5),(54,14)],.8)
+        q(30,38, 23,34,12+swing,32, 11+swing,44,32,49,width=.8)
+        for x,y in ((36,43),(39,49),(43,55),(47,61)):
+            q(x,y, x+7,y+2,x+15,y-1,width=.65)
+        o(54,23,2,1.5)
+    elif kind == "snail":
+        q(9,79, 24,77,50,72, 68,74,70,57, 78,48,86,56,
+          92,66,81,74, 70,88,43,87, 22,89,9,79,body=True)
+        o(40,52,24,27)
+        tube.line([(40+19*t*cos(t*2.8*pi),52+22*t*sin(t*2.8*pi))
+                   for t in (i/40 for i in range(41))],.75)
+        for x,y in ((84+pose*3,25),(71-pose*3,31)):
+            q(77,56, 78,45,x,y,width=.85)
+            o(x,y,1.5,2,1.4)
+    elif kind == "starfish":
+        points=[]
+        for i in range(11):
+            a=i*pi/5-pi/2
+            r=40 if i%2==0 else 19
+            points.append((50+r*cos(a)+pose*2*sin(a*2),51+r*sin(a)))
+        tube.line(points,1.1,body=True)
+        for i in range(5):
+            a=i*2*pi/5-pi/2
+            o(50+20*cos(a),51+20*sin(a),1.5,1.5,.7)
     elif kind == "jelly":
         q(15,43, 11,13+pose*4,41,10+pose*4, 77,3+pose*4,86,37,
           87,45,82,46, 74,39,67,46, 59,39,51,47, 43,40,35,47, 25,41,18,46, 15,46,15,43,body=True)
@@ -166,12 +201,8 @@ def scenery():
     shell.curve(8,83, 13,37,49,27, 76,15,92,79, 48,69,8,83)
     for n in (21,39,58,74):
         shell.curve(n,70, n+2,55,n+6,49,width=.7)
-    star = Tubes(14,13,"#ffb547")
-    star.line([(51+(39 if i%2==0 else 18)*cos(i*pi/5-pi/2),
-                53+(39 if i%2==0 else 18)*sin(i*pi/5-pi/2)) for i in range(11)],.8)
-    for deco, x in ((shell,219),(star,74)):
-        item=deco.image()
-        scene.paste(item,(x,int(bed(x))-item.height+3),item)
+    item=shell.image()
+    scene.paste(item,(219,int(bed(219))-item.height+3),item)
     frame = ImageDraw.Draw(scene)
     for x,color in enumerate(("#080b10","#263447","#b1c3d4","#576371","#29323c","#1a2532","#50657d")):
         for side in (x,319-x):
@@ -189,8 +220,8 @@ def plant_choices():
     root = OUT.parent
     plant = lua.execute((root/"neon.lua").read_text(encoding="utf-8-sig")).plant
     leaves = lua.execute((root/"plants.lua").read_text(encoding="utf-8-sig"))
-    sheet = Image.new("RGB", (64*3,48), "#091020")
-    for i,(kind,height) in enumerate((("kelp",68),("pennywort",29),("feather",40))):
+    sheet = Image.new("RGB", (64*4,48), "#091020")
+    for i,(kind,height) in enumerate((("kelp",68),("pennywort",29),("feather",40),("coral",30))):
         frame = Image.new("RGBA",(64,height+8))
         pen = ImageDraw.Draw(frame)
         def line(canvas, coords, count, style):
@@ -206,10 +237,9 @@ def plant_choices():
     sheet.save(OUT/"plants.png",optimize=True)
 
 
-if __name__ == "__main__":
-    OUT.mkdir(exist_ok=True)
-    choices = Image.new("RGB", (8*80,48), "#091020")
-    for index,(kind,w,h,ink) in enumerate(KINDS):
+def build_creatures(kinds, sheet_name):
+    choices = Image.new("RGB", (len(kinds)*80,48), "#091020")
+    for index,(kind,w,h,ink) in enumerate(kinds):
         for pose in range(2):
             image = portrait(kind,w,h,ink,pose)
             for side,art in (("r",image),("l",ImageOps.mirror(image))):
@@ -218,7 +248,13 @@ if __name__ == "__main__":
                 icon = image.copy()
                 icon.thumbnail((76,46), Image.Resampling.LANCZOS)
                 choices.paste(icon,(index*80+(80-icon.width)//2,(48-icon.height)//2),icon)
-    choices.save(OUT/"choices.png")
+    choices.save(OUT/sheet_name)
+
+
+if __name__ == "__main__":
+    OUT.mkdir(exist_ok=True)
+    build_creatures(KINDS, "choices.png")
+    build_creatures(REEF_LIFE, "reef-life.png")
     plant_choices()
     bmp565(OUT/"glass.bmp",scenery())
     for pose in range(2):

@@ -84,7 +84,7 @@ end
 
 function Web:start(tank, mic, get_reef, frames)
   local function state()
-    return {version="1.2.2", fps=frames.fps, frames=frames.count, period=frames.period,
+    return {version="1.3.0", fps=frames.fps, frames=frames.count, period=frames.period,
       asset_dir=self.directory.."/espresso", random_bg=tank.reef and tank.reef.random_bg, notice=self.notice, config=self.config, revision=self.revision, token=self.token, mic=mic.state,
       rms=math.floor(mic.rms + 0.5), feeds=tank.feeds, last_feed=tank.last_feed,
       reef_presets=self.aquarium.reef_presets,
@@ -115,8 +115,11 @@ function Web:start(tank, mic, get_reef, frames)
   self:register(httpd.GET, "/neon-choices.png", function()
     return {type="image/png",body=assert(file.getcontents(self.directory.."/neon/choices.png"))}
   end)
-  self:register(httpd.GET, "/neon-plants.png", function()
+  self:register(httpd.GET, "/neon-garden.png", function()
     return {type="image/png",status="200 OK",body=assert(file.getcontents(self.directory.."/neon/plants.png"))}
+  end)
+  self:register(httpd.GET, "/reef-life.png", function()
+    return {type="image/png",body=assert(file.getcontents(self.directory.."/neon/reef-life.png"))}
   end)
   self:register(httpd.POST, "/feed", function(req)
     local doc=decode(req.getbody())

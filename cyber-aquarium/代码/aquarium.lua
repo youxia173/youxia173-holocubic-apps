@@ -94,11 +94,17 @@ for id,size in pairs({blue_dart={27,16},pink_tetra={27,18},minnow={31,15},tetra=
   neon_catalog[id]={half_width=size[1]/2,half_height=size[2]/2,color=catalog[id].color}
 end
 local fish_order = {"large", "x_tail", "plume", "jelly", "minnow", "tetra", "blue_dart", "pink_tetra"}
+local neon_order={table.unpack(fish_order)}
+neon_order[#neon_order+1]="seahorse"
+neon_catalog.seahorse={half_width=12.5,half_height=23,mouth=10,mouth_y=-9,color=0xFF9950}
+neon_catalog.starfish={half_width=12,half_height=9.5,mouth=0}
+neon_catalog.snail={half_width=15,half_height=9,mouth=9}
 Aquarium.defaults = {
   large=0, x_tail=1, plume=1, jelly=0, minnow=0, tetra=0, blue_dart=1, pink_tetra=1,
   plants=3, plant_style=3, bubbles=6, crabs=1, interval=-1, sound=2, portion=2, hunger=2
 }
 local reef_defaults = {style=1, chibi_plants=2, reef_bg=5, reef_density=2, reef_air=2, reef_light=1,
+  seahorse=1,starfish=1,snail=1,coral=1,
   fishing=0,difficulty=3,
   reef_slot1=0, reef_slot2=2, reef_slot3=10, reef_slot4=3, reef_slot5=4, fish_image=0, bg_image=0}
 Aquarium.reef_presets={{2,1,1,1,1,1},{4,2,2,1,2,1},{4,4,4,3,3,2}}
@@ -124,6 +130,7 @@ for k,v in pairs(reef_defaults) do Aquarium.defaults[k]=v end
 Aquarium.apply_presets(Aquarium.defaults)
 local line_group_limit=10
 local limits = {
+  seahorse=6,starfish=6,snail=6,coral=3,
   fishing=1,difficulty=3,
   style=4, reef_bg=8, reef_density=3, reef_air=3, reef_light=2, fish_image=16777215, bg_image=16777215,
   reef_slot1=15, reef_slot2=15, reef_slot3=15, reef_slot4=15, reef_slot5=15,
@@ -156,6 +163,7 @@ function Aquarium.valid(c)
   end
   if c.portion < 1 or c.hunger < 1 or c.plant_style < 1 then return false end
   return c.large + c.x_tail + c.plume + c.jelly <= line_group_limit
+     and c.seahorse+c.starfish+c.snail<=6
      and c.kelp+c.pennywort+c.feather<=6
      and c.minnow + c.tetra + c.blue_dart + c.pink_tetra <= line_group_limit
 end
@@ -206,7 +214,7 @@ local function stock_lines(self,c)
   for _, color in ipairs(fish_colors) do
     if not used[color] then palette[#palette + 1] = color end
   end
-  for _, id in ipairs(fish_order) do
+  for _, id in ipairs(c.style==4 and neon_order or fish_order) do
     for n = (counts[id] or 0) + 1, c[id] do
       local i, kind = #retained + 1, (c.style==4 and neon_catalog or catalog)[id]
       local x = self.left + kind.half_width + ((i * 91 - 69) % (self.right - self.left - 2 * kind.half_width))
@@ -217,6 +225,7 @@ local function stock_lines(self,c)
       local direction = i % 2 == 1 and 1 or -1
       local speed = 14 + i * 7 % 10
       if id=="jelly" then speed=speed*0.56 end
+      if id=="seahorse" then speed=speed*.36 end
       local color
       if kind.color then
         color = kind.color
@@ -240,6 +249,26 @@ end
 
 local plant_height={pennywort=21,kelp=29,feather=40}
 local plant_order={"pennywort","kelp","feather"}
+local function stock_floor(tank,c)
+  local old=tank.floor_stock or {}
+  tank.floor_stock={}
+  if c.style~=4 then return end
+  local counts={starfish=0,snail=0}
+  for _,f in ipairs(old) do
+    if counts[f.id]<c[f.id] then
+      counts[f.id]=counts[f.id]+1
+      tank.floor_stock[#tank.floor_stock+1]=f
+    end
+  end
+  for _,id in ipairs({"starfish","snail"}) do
+    for i=counts[id]+1,c[id] do
+      local x=32+((i*93+(id=="snail" and 150 or 0))%249)
+      local kind=neon_catalog[id]
+      tank.floor_stock[#tank.floor_stock+1]={id=id,species=kind,x=x,y=tank.bottom-kind.half_height,
+        facing=i%2==0 and -1 or 1,phase=i*1.8,next_bite=0}
+    end
+  end
+end
 function Aquarium:configure(c)
   assert(Aquarium.valid(c))
   Aquarium.apply_presets(c)
@@ -250,6 +279,7 @@ function Aquarium:configure(c)
     self.next_bubble=self.time
   end
   if Aquarium.uses_reef(c.style) then self.reef:stock(self,c) else stock_lines(self,c) end
+  stock_floor(self,c)
   self.stock,self.fish=self.fish,{}
   for _,f in ipairs(self.stock) do
     if not f.respawn_at then self.fish[#self.fish+1]=f end
@@ -277,6 +307,11 @@ function Aquarium:configure(c)
     end
   end
   local bubble_limit=Aquarium.uses_reef(c.style) and c.reef_air*8 or c.bubbles
+  if c.style==4 then
+    for i=1,c.coral do
+      self.plants[#self.plants+1]={kind="coral",x=math.floor(89+(i-1)*72),height=28+i%2*3}
+    end
+  end
   while #self.bubbles > bubble_limit do table.remove(self.bubbles) end
   self.appetite = appetites[c.hunger]
   if self.angling then self.angling:configure(self,self.config,c) end
@@ -442,7 +477,7 @@ local function assign_food(tank, now)
           if pellet.x < tank.left+w+nose then side = -1
           elseif pellet.x > tank.right-w-nose then side = 1 end
           local dx = pellet.x - (f.x + side*nose)
-          local dy = pellet.y - f.y
+          local dy = pellet.y - (f.y+(f.species.mouth_y or 0))
           local score = dx*dx + dy*dy
           if score < best then closest, best, facing = f, score, side end
         end
@@ -603,7 +638,7 @@ local function bite_near_mouth(tank, fish, now)
     if not p.airborne and p.age >= math.max(p.edible*tank.appetite.pause, tank.appetite.notice) and abs(p.x-mouth_x) <= 6+p.radius then
       -- At the floor or a tilted surface the fish can dip or raise its snout,
       -- while its body must still remain fully inside the water.
-      local reachable_y = clamp(p.y,fish.min_y,max_y)
+      local reachable_y = clamp(p.y-(fish.species.mouth_y or 0),fish.min_y,max_y)
       if abs(reachable_y-fish.y) <= 5+p.radius then
         fish.spark_x, fish.spark_y, fish.spark = p.x, p.y, now+0.32
         fish.next_bite = now + tank.appetite.pause*math.random(95,160)/100
@@ -613,6 +648,34 @@ local function bite_near_mouth(tank, fish, now)
         return
       end
     end
+  end
+end
+
+-- The two grazers stay on the sand. They only approach food near the floor.
+local function graze(tank,now,dt)
+  for _,f in ipairs(tank.floor_stock) do
+    local kind=f.species
+    local speed=f.id=="snail" and 4 or 1.8
+    local nearest,dist=nil,math.huge
+    for i,p in ipairs(tank.food) do
+      local dx=abs(p.x-f.x)
+      if not p.airborne and p.y>=tank.bottom-36 and dx<dist then nearest,dist=i,dx end
+    end
+    local p=tank.food[nearest]
+    local dx=speed*f.facing
+    if p then
+      f.facing=p.x>=f.x and 1 or -1
+      dx=clamp((p.x-f.x-kind.mouth*f.facing)*2,-speed*4,speed*4)
+    end
+    local left,right=tank.left+kind.half_width,tank.right-kind.half_width
+    f.x=clamp(f.x+dx*dt,left,right)
+    f.y=222+1.5*sin(f.x*.062)+.7*sin(f.x*.14)-kind.half_height+2
+    if p and now>=f.next_bite and abs(p.x-f.x-kind.mouth*f.facing)<=5+p.radius and p.y>=f.y-1 then
+      table.remove(tank.food,nearest)
+      tank.eaten=tank.eaten+1
+      f.next_bite=now+tank.appetite.pause
+    end
+    if f.x<=left then f.facing=1 elseif f.x>=right then f.facing=-1 end
   end
 end
 
@@ -670,7 +733,7 @@ function Aquarium:step(now, dt, elapsed)
       local aim_x = clamp(pellet.x - fish.bite_side*mouth_offset(fish), left, right)
       local pursuit=self.appetite.pursuit*(pellet==angling and 0.88 or 1)
       vx = pursuit*clamp((aim_x - fish.x)*3.2, -62, 62) + self.flow_x*5
-      vy = pursuit*clamp((pellet.y - fish.y)*2.9, -52, 52) + self.flow_y*5
+      vy = pursuit*clamp((pellet.y - (kind.mouth_y or 0) - fish.y)*2.9, -52, 52) + self.flow_y*5
     end
     fish.vx = smooth(fish.vx, vx, 5.5, dt)
     fish.vy = smooth(fish.vy, vy, 4, dt)
@@ -703,6 +766,7 @@ function Aquarium:step(now, dt, elapsed)
     self.reef:animate(self,dt)
     self.reef:bubbles(self,now,dt)
   else update_bubbles(self,now,dt) end
+  if self.config.style==4 then graze(self,now,dt) end
   if angling then angling:contact(self,now,mouth_offset) end
 end
 

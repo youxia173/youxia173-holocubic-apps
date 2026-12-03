@@ -86,7 +86,11 @@ details{margin-top:15px;border-top:1px solid var(--line);padding-top:12px}summar
 #gardenGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .line-portrait{display:block;width:min(100%,64px);aspect-ratio:4/3;align-self:center;border-radius:7px;background:#203a47 url("line-choices.png") no-repeat;background-size:400% 100%}
 #gardenGrid .line-portrait{background-position-x:var(--line-x)}
-.neon #gardenGrid .line-portrait{background-color:#091020;background-image:url("neon-plants.png");background-size:300% 100%;background-position-x:var(--neon-x)}
+.neon #gardenGrid .line-portrait{background-color:#091020;background-image:url("neon-garden.png");background-size:400% 100%;background-position-x:var(--neon-x)}
+#reefLifeGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#reefLifeGrid .line-portrait{background:#091020 url("reef-life.png") no-repeat;background-size:300% 100%}
+.neon #gardenGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:420px){.neon #gardenGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .line-fish .step{display:grid;grid-template-columns:minmax(0,1fr) 1.2em minmax(0,1fr);max-width:100px;gap:1px}
 .line-fish .step button{width:100%;max-width:36px;justify-self:center}.line-fish .step span{min-width:0}
 #blue_dart+code{color:#155a97}#pink_tetra+code{color:#97375d}
@@ -121,7 +125,8 @@ details{margin-top:15px;border-top:1px solid var(--line);padding-top:12px}summar
 <fieldset disabled id="chibiBig" hidden><legend>Q 版大鱼</legend><div class="section-head"><h2 aria-hidden="true">Q 版大鱼</h2><small id="chibiBigTotal"></small></div><div class="line-grid" id="chibiBigGrid"></div></fieldset>
 <fieldset disabled id="small"><legend>小鱼</legend><div class="section-head"><h2 aria-hidden="true">小鱼</h2><small id="smallTotal"></small></div><div class="line-grid" id="smallGrid"></div></fieldset>
 <fieldset disabled id="big"><legend>大鱼</legend><div class="section-head"><h2 aria-hidden="true">大鱼</h2><small id="bigTotal"></small></div><div class="line-grid" id="bigGrid"></div></fieldset>
-<fieldset disabled id="garden"><legend>水草</legend><div class="section-head"><h2 aria-hidden="true">水草</h2><small id="gardenTotal"></small></div><input type="hidden" id="plant_style"><input type="hidden" id="plants"><div class="line-grid" id="gardenGrid"></div></fieldset>
+<fieldset disabled id="reefLife" hidden><legend>霓虹生物</legend><div class="section-head"><h2 aria-hidden="true">霓虹生物</h2><small id="reefLifeTotal"></small></div><div class="line-grid" id="reefLifeGrid"></div></fieldset>
+<fieldset disabled id="garden"><legend>水草</legend><div class="section-head"><h2 aria-hidden="true">水草</h2><small><span id="gardenTotal"></span><span id="coralsTotal" hidden></span></small></div><input type="hidden" id="plant_style"><input type="hidden" id="plants"><div class="line-grid" id="gardenGrid"></div></fieldset>
 </div><div class="column">
 <fieldset disabled id="chibiGarden" hidden><legend>水草</legend><div class="section-head"><h2 aria-hidden="true">水草</h2></div>
 <input type="hidden" id="chibi_plants"><div class="segment" role="group" aria-label="水草数量"><button type="button" id="qPlant2" aria-pressed="true">2 丛</button><button type="button" id="qPlant4" aria-pressed="false">4 丛</button><button type="button" id="qPlant6" aria-pressed="false">6 丛</button></div></fieldset>
@@ -157,12 +162,14 @@ const groups = {
   chibiSmall: [["chibi1","小丑鱼",0],["chibi2","兰寿金鱼",1],["chibi3","飞鱼",2],["chibi4","海月水母",3]],
   chibiBig: [["chibi5","鲸鲨",4],["chibi6","三色锦鲤",5],["chibi7","蝠鲼",6],["chibi8","旗鱼",7]],
   garden: [["kelp","枝叶草",1],["pennywort","铜钱草",2],["feather","羽叶草",3]],
+  corals: [["coral","霓虹珊瑚草",4]],
+  reefLife: [["starfish","海星",0],["snail","蜗牛",1],["seahorse","海马",2]],
   scene: [["bubbles","气泡上限",12],["crabs","线条螃蟹",2]]
 };
 const byId = id => document.getElementById(id);
 const fields = ["style","fishing","difficulty","interval","sound","portion","hunger","plants","plant_style","chibi_plants",...EspressoUI.fieldNames];
 let reefPresets=[],assetDir="",savedConfig={},images={fish_image:0,bg_image:0};
-const stockLimits = {small:10,big:10,garden:6,chibiSmall:10,chibiBig:10};
+const stockLimits = {small:10,big:10,garden:6,corals:3,reefLife:6,chibiSmall:10,chibiBig:10};
 const lineCards=new Map();
 function chooseField(key,value){
   const input=byId(key);
@@ -198,10 +205,12 @@ for (const [group, entries] of Object.entries(groups)) {
     card.setAttribute("role","group");card.setAttribute("aria-label",name);
     if(group.startsWith("chibi")){
       glyph.className="chibi-portrait";glyph.style.backgroundPositionX=(extra*100/7)+"%";
-    }else if(group==="garden"){
+    }else if(group==="reefLife"){
+      glyph.className="line-portrait";glyph.style.backgroundPositionX=(extra*50)+"%";
+    }else if(group==="garden" || group==="corals"){
       glyph.className="line-portrait";
       glyph.style.setProperty("--line-x",(extra*100/3)+"%");
-      glyph.style.setProperty("--neon-x",((extra-1)*50)+"%");
+      glyph.style.setProperty("--neon-x",((extra-1)*100/3)+"%");
     }else if(typeof extra==="number"){
       glyph.className="line-portrait";glyph.style.backgroundPositionX=(extra*100/3)+"%";
     }else glyph.textContent=extra;
@@ -222,13 +231,14 @@ for (const [group, entries] of Object.entries(groups)) {
     }
     const minus=adjust(-1),plus=adjust(1);
     step.append(minus,count,plus);card.append(input,glyph,label,step);
-    byId(group+"Grid").append(card);lineCards.set(id,{card,count,minus,plus});
+    byId((group==="corals"?"garden":group)+"Grid").append(card);lineCards.set(id,{card,count,minus,plus});
   }
 }
 function updateLimits() {
   for(const [group,cap] of Object.entries(stockLimits)){
     const total=groups[group].reduce((sum,[id])=>sum+Number(byId(id).value),0);
-    byId(group+"Total").textContent=total+" / "+cap+(group==="garden"?" 丛":" 条");
+    const unit=group==="garden" || group==="corals"?" 丛":(group==="reefLife"?" 只":" 条");
+    byId(group+"Total").textContent=(group==="corals"?" · 珊瑚草 ":"")+total+" / "+cap+unit;
     for(const [id] of groups[group]){
       const n=Number(byId(id).value),view=lineCards.get(id);
       view.count.textContent=String(n);view.minus.disabled=n<=0;view.plus.disabled=total>=cap || (group.startsWith("chibi") && n>=4);
@@ -236,6 +246,9 @@ function updateLimits() {
     }
   }
   const neon=byId("style").value==="4";
+  byId("reefLife").hidden=!neon;
+  byId("coralsTotal").hidden=!neon;
+  lineCards.get("coral").card.hidden=!neon;
   document.body.classList.toggle("neon",neon);
   byId("neonStyle").setAttribute("aria-pressed",String(neon));
   byId("feedNow").disabled=byId("fishing").value==="1";

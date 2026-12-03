@@ -150,7 +150,7 @@ local function visit_bait(self,tank,now)
   for _,f in ipairs(tank.fish) do
     if not f.entering then
       local dx=math.abs(self.x-f.x)-(f.id=="jelly" and 0 or f.species.mouth or f.species.half_width-3)
-      local dy=self.y-f.y
+      local dy=self.y-f.y-(f.species.mouth_y or 0)
       local score=math.sqrt(dx*dx+dy*dy)+math.random()*36
       if f==self.last_visitor then score=score+48 end
       if score<best then best,self.fish=score,f end
@@ -223,7 +223,7 @@ function Fishing:contact(tank,now,mouth_offset)
   for _,f in ipairs(tank.fish) do
     local facing=f.turn_step and f.turn_step/3 or f.facing
     local dx=f.x+facing*mouth_offset(f)-self.x
-    local dy=f.y-self.y
+    local dy=f.y+(f.species.mouth_y or 0)-self.y
     local d=dx*dx+dy*dy
     if not f.entering and d<=dist then closest,dist=f,d end
   end
@@ -243,7 +243,7 @@ function Fishing:position(f,now)
   if self.phase=="hooked" and self.fish==f and now then
     local tug=self:tug(now)
     local follow=ease(clamp((now-self.bitten)/.09))
-    return mix(f.x,self.x-visible_nose(f)+self.side*.45*tug,follow),mix(f.y,self.y-1,follow)
+    return mix(f.x,self.x-visible_nose(f)+self.side*.45*tug,follow),mix(f.y,self.y-1-(f.species.mouth_y or 0),follow)
   end
   return f.x,f.y
 end
