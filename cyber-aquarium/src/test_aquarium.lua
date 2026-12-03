@@ -499,6 +499,58 @@ for i=1,40 do
 end
 assert(brushed and a.x>b.x, "fish should be able to pass with overlapping fin boundaries")
 
+-- At the same screen depth, each neon swimmer should follow exactly the path
+-- it takes alone, even while the two outlines fully overlap.
+do
+  local function crossing_tank(blue,pink)
+    local t=aquarium.new(config({style=4,blue_dart=blue,pink_tetra=pink,x_tail=0,plume=0,
+      seahorse=0,starfish=0,snail=0,interval=0,bubbles=0}))
+    for _,f in ipairs(t.fish) do
+      local side=f.id=="blue_dart" and 1 or -1
+      f.x,f.y,f.depth=160-side*20,120,120
+      f.direction,f.facing,f.speed,f.vx,f.vy=side,side,24,24*side,0
+      f.phase,f.next_course=0,100
+    end
+    return t
+  end
+  local pair,blue,pink=crossing_tank(1,1),crossing_tank(1,0),crossing_tank(0,1)
+  local nearest=math.huge
+  for i=1,120 do
+    local now=i/30
+    pair:step(now,1/30)
+    blue:step(now,1/30)
+    pink:step(now,1/30)
+    local a,b=pair.fish[1],pair.fish[2]
+    assert(a.x==blue.fish[1].x and a.y==blue.fish[1].y)
+    assert(b.x==pink.fish[1].x and b.y==pink.fish[1].y)
+    nearest=math.min(nearest,math.abs(a.x-b.x))
+  end
+  assert(nearest<1 and pair.fish[1].x>pair.fish[2].x)
+end
+
+do
+  local c=config({style=4,plant_style=4,kelp=1,pennywort=0,feather=0,plants=1,
+    coral=0,x_tail=0,plume=0,blue_dart=0,pink_tetra=0,seahorse=0,bubbles=6,interval=0})
+  local t=aquarium.new(c)
+  for i=1,21 do t:step(i/30,1/30) end
+  assert(#t.bubbles==3)
+  for i=2,3 do
+    local upper,lower=t.bubbles[i-1],t.bubbles[i]
+    assert(lower.y-upper.y>=7 and math.abs(lower.x-upper.x)<8)
+  end
+  for i=22,600 do
+    t:step(i/30,1/30)
+    assert(#t.bubbles<=6)
+  end
+  for cap=2,0,-1 do
+    local next_config={}
+    for key,v in pairs(c) do next_config[key]=v end
+    next_config.bubbles=cap
+    t:configure(next_config)
+    for i=1,150 do t:step(t.time+1/30,1/30);assert(#t.bubbles<=cap) end
+  end
+end
+
 -- Measure substantial body overlap. A passing fin or tail need not trigger avoidance.
 local function check_spacing(c, max_fraction)
   local t = aquarium.new(c)

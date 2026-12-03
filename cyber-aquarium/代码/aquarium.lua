@@ -307,6 +307,7 @@ function Aquarium:configure(c)
     if c.fishing==1 then self.food,self.pours={},{} end
   end
   self.plants={}
+  self.bubble_train=nil
   for level=1,math.max(c.pennywort,c.kelp,c.feather) do
     for _,kind in ipairs(plant_order) do
       if c[kind]>=level then
@@ -567,6 +568,44 @@ function Aquarium:plant_tip(plant, index)
   return plant.x - 4 + bend, self.bottom - 2 - plant.height
 end
 
+local function emit_neon_bubbles(tank,now)
+  local train=tank.bubble_train
+  if not train then
+    local length=math.min(3,tank.config.bubbles)
+    -- Wait for room for a whole train, so the cap doesn't turn it into singles.
+    if tank.config.bubbles-#tank.bubbles<length then return end
+    local fish,plants=tank.fish,tank.plants
+    if #fish+#plants==0 then return end
+    tank.bubble_turn=tank.bubble_turn+1
+    train={remaining=length,speed=math.random(25,30),phase=math.random()*tau}
+    if #plants>0 and (#fish==0 or tank.bubble_turn%2==1) then
+      train.plant=math.random(#plants)
+    else
+      train.index=math.random(#fish)
+      train.fish=fish[train.index]
+    end
+    tank.bubble_train=train
+  end
+  local x,y
+  if train.plant then
+    x,y=tank:plant_tip(tank.plants[train.plant],train.plant)
+  elseif tank.fish[train.index]==train.fish then
+    local f=train.fish
+    x=f.x+f.facing*mouth_offset(f)
+    y=f.y+(f.species.mouth_y or 0)
+  end
+  local r=math.random(2,4)
+  if x and y-r>tank:surface(x) then
+    tank.bubbles[#tank.bubbles+1]={x=clamp(x,tank.left+r,tank.right-r),y=y,r=r,
+      speed=train.speed,phase=train.phase}
+    train.remaining=train.remaining-1
+  else
+    train.remaining=0
+  end
+  if train.remaining==0 then tank.bubble_train=nil end
+  tank.next_bubble=now+(train.remaining>0 and .30 or .75)
+end
+
 local function update_bubbles(tank, now, dt)
   for i = #tank.bubbles, 1, -1 do
     local b = tank.bubbles[i]
@@ -577,6 +616,7 @@ local function update_bubbles(tank, now, dt)
   end
   local count = tank.config.bubbles
   if #tank.bubbles >= count or now < tank.next_bubble then return end
+  if tank.config.style==4 then emit_neon_bubbles(tank,now);return end
   local fish, plants = tank.fish, tank.plants
   if #fish + #plants == 0 then return end
   tank.next_bubble = now + 5 / count
@@ -616,9 +656,6 @@ local function keep_apart(tank, dt)
       local passing = (a.vx > 8 and b.vx < -8) or (b.vx > 8 and a.vx < -8)
       local width = a.species.half_width + b.species.half_width
       local height = a.species.half_height + b.species.half_height
-      if tank.config.style==4 and a.id==b.id and schooling[a.id] then
-        width,height=width*.68,height*.62
-      end
       local gap_x = (passing and width*0.88 or width+6) - abs(dx)
       local gap_y = (passing and height*0.75 or height+6) - abs(dy)
       if gap_x > 0 and gap_y > 0 and not a.entering and not b.entering then
@@ -825,7 +862,8 @@ function Aquarium:step(now, dt, elapsed)
 
   end
 
-  keep_apart(self, dt)
+  -- Neon fish can pass in front of one another at the same screen position.
+  if self.config.style~=4 then keep_apart(self, dt) end
   -- A sideways pass can put a fish below a different part of the tilted surface.
   for _, fish in ipairs(self.fish) do
     if fish.x ~= fish.bounded_x then
