@@ -133,16 +133,30 @@ function M.new(dir)
     local bed=222+1.5*math.sin(x*.062)+.7*math.sin(x*.14)
     lv_canvas_draw_img(canvas,math.floor(x)-17,math.floor(bed)-15,sprite("crab"..pose,34,19))
   end
+  local function pixel(v) return math.floor(v+.5) end
   function renderer.buddies(canvas,tank,now)
+    if not tank.buddy_jellies then return end
+    for _,f in ipairs(tank.buddy_jellies) do
+      local frame=math.floor(now*3.6+f.phase)%4
+      lv_canvas_draw_img(canvas,pixel(f.x)-7,pixel(f.y)-10,sprite("buddy-jelly"..frame,15,21))
+    end
     for _,a in ipairs(tank.buddies) do
-      local x,y=math.floor(a.x+.5),math.floor(a.y+.5)
-      local nx,ny=tank.buddy_ai.net(a,now)
-      nx,ny=math.floor(nx+.5),math.floor(ny+.5)
-      line(canvas,{x+13*a.side,y+1,nx,ny+8},0xe6b35d,1)
+      local x,y=pixel(a.x),pixel(a.y)
+      local nx,ny,hx,hy,theta=tank.buddy_ai.net(a,now)
+      nx,ny,hx,hy=pixel(nx),pixel(ny),pixel(hx),pixel(hy)
+      local tilt=math.max(-2,math.min(2,pixel((theta-1.1)*2.3)))*a.side
+      local pose=tank.buddy_ai.pose(a,now)
       local side=a.side>0 and "-r" or "-l"
-      local pose=math.floor(a.stride)%2
+      line(canvas,{hx,hy,nx-7*a.side,ny-2+tilt*a.side*2},0xe6b35d,1)
       lv_canvas_draw_img(canvas,x-20,y-20,sprite(a.name..side..pose,40,40))
-      lv_canvas_draw_img(canvas,nx-12,ny-9,sprite("jelly-net",25,19))
+      local sponge=a.name=="spongebob"
+      local elbow=pose==3 and 11 or (pose==4 and 16 or 13)
+      line(canvas,{x+elbow*a.side,y+(sponge and 3 or -5),hx,hy},sponge and 0xffdb43 or 0xff90bc,1)
+      if tilt==0 then
+        lv_canvas_draw_img(canvas,nx-12,ny-9,sprite("jelly-net",25,19))
+      else
+        lv_canvas_draw_img(canvas,nx-14,ny-14,sprite("jelly-net-"..tilt,29,29))
+      end
     end
   end
   function renderer.fish(canvas,f,now,x,y,scale)

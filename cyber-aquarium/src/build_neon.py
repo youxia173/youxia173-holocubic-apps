@@ -353,11 +353,25 @@ def plant_choices():
     sheet.save(OUT/"plants.png",optimize=True)
 
 
+class BuddyTubes(Tubes):
+    """Bend the upper body around the planted feet before rasterizing its outline."""
+    def __init__(self, ink, pose):
+        super().__init__(40, 40, ink, outline=True)
+        self.lean, self.squash = [(0,0),(5,3),(-3,1),(-12,17),(13,8),(-3,-3)][pose]
+
+    def line(self, points, width=1, body=False, ink=None):
+        shaped = []
+        for x,y in points:
+            height = (95-y)/95
+            shaped.append((x+self.lean*height, y+self.squash*height))
+        super().line(shaped,width,body,ink)
+
+
 def buddy_portrait(kind, pose):
     gold, pink = "#ffdc26", "#ff80ad"
     white, blue = "#fff7df", "#69caff"
-    p = Tubes(40, 40, gold if kind == "spongebob" else pink, outline=True)
-    stride = 5 if pose else -5
+    p = BuddyTubes(gold if kind == "spongebob" else pink, pose)
+    stride = [0,13,-13,7,-14,3][pose]
     if kind == "spongebob":
         # Scallops and a handful of pores keep the sponge readable at native size.
         p.curve(21,13, 23,3,32,9, 37,13,43,8, 49,3,56,8, 62,12,68,8,
@@ -378,11 +392,13 @@ def buddy_portrait(kind, pose):
         p.line([(49,63),(46,69),(50,74),(53,69),(49,63)],1,ink="#ff6248")
         p.line([(21,69),(23,77),(75,77),(77,70)],1.2,ink="#e99c4d")
         for x,shift in [(35,stride),(63,-stride)]:
-            p.line([(x,78),(x,84),(x+shift,89)],1)
-            p.line([(x+shift,87),(x+shift,94)],1.2,ink=white)
-            p.line([(x+shift-2,95),(x+shift+8,95),(x+shift+9,93)],1.5,ink="#9caee2")
+            lift = 7 if shift<0 and pose in (1,2) else 0
+            p.line([(x,78),(x+max(2,shift*.7),84-lift/2),(x+shift,89-lift)],1)
+            p.line([(x+shift,87-lift),(x+shift,94-lift)],1.2,ink=white)
+            p.line([(x+shift-2,95-lift),(x+shift+8,95-lift),(x+shift+9,93-lift)],1.5,ink="#9caee2")
         p.curve(19,61,15,65,12,72,9,75,8,72,width=.9)
-        p.line([(79,60),(85,54),(90,52)],1)
+        # Leave the forearm to the renderer so the hand follows the rotating pole.
+        p.line([(79,60),(84,56)],1)
     else:
         # One continuous pink contour ties the crown, raised arms and belly together.
         p.curve(21,66,24,57,19,52,8,45,5,35,4,31,10,34,
@@ -400,14 +416,15 @@ def buddy_portrait(kind, pose):
         for x,y in [(30,74),(66,76)]:
             p.line([(x-5,y),(x-1,y-1),(x,y-4),(x+2,y-1),(x+5,y),(x+2,y+2),(x,y+5),(x-1,y+2),(x-5,y)],.7,ink="#da76fc")
         for x,shift in [(33,stride),(67,-stride)]:
-            p.curve(x-6,84,x-5,93,x+shift,95,x+shift+4,96,x+6,85,width=1.1)
+            lift = 6 if shift<0 and pose in (1,2) else 0
+            p.curve(x-6,84,x-5,93-lift,x+shift,95-lift,x+shift+4,96-lift,x+6,85,width=1.1)
     return p.image()
 
 
 def build_buddies():
     sheet = Image.new("RGBA",(128,48))
     for i,name in enumerate(("spongebob","patrick")):
-        for pose in range(2):
+        for pose in range(6):
             art = buddy_portrait(name,pose)
             art.save(OUT/f"{name}-r{pose}.png")
             ImageOps.mirror(art).save(OUT/f"{name}-l{pose}.png")
@@ -420,7 +437,15 @@ def build_buddies():
     for x in (30,50,70):
         net.curve(x,47,x+6,72,50+(x-50)*.46,88,width=.52,ink="#4ca3ba")
     net.curve(17,62,52,78,84,59,width=.55,ink="#55bdc6")
-    net.image().save(OUT/"jelly-net.png")
+    mesh=net.image()
+    mesh.save(OUT/"jelly-net.png")
+    tile=Image.new("RGBA",(29,29))
+    tile.alpha_composite(mesh,(2,5))
+    for tilt in (-2,-1,1,2):
+        tile.rotate(tilt*23,Image.Resampling.BICUBIC).save(OUT/f"jelly-net-{tilt}.png")
+    for i in range(4):
+        bell=portrait("jelly",29,43,"#f660ff",2*i)
+        bell.resize((15,21),Image.Resampling.LANCZOS).save(OUT/f"buddy-jelly{i}.png")
 
 
 def build_creatures(kinds, sheet_name):

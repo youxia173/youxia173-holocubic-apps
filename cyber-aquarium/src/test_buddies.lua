@@ -1,56 +1,85 @@
 local Aquarium=dofile("cyber-aquarium/代码/aquarium.lua")
 local ai=dofile("cyber-aquarium/代码/jelly-buddies.lua")
-local c={}
-for k,v in pairs(Aquarium.defaults) do c[k]=v end
-c.spongebob,c.patrick=nil,nil
-c=Aquarium.saved_config(c)
-assert(c.spongebob==0 and c.patrick==0)
-c.patrick=2
-assert(not Aquarium.valid(c))
-c.style,c.patrick,c.spongebob,c.jelly=4,1,1,1
-local tank=Aquarium.new(c)
-tank.buddy_ai=ai
-tank:configure(c)
-local seen={}
-local jelly
-for _,f in ipairs(tank.fish) do if f.id=="jelly" then jelly=f end end
-local function advance()
-  tank:step(tank.time+1/30,1/30)
-  if jelly.net_held then
-    local a=jelly.net_owner
-    assert(a.mode=="hold" and a.target==jelly)
-    local x,y=ai.net(a,tank.time)
-    assert(math.abs(x-jelly.x)+math.abs(y-jelly.y)<.01)
-    seen[a.name]=true
-  end
+local function config()
+  local c={}
+  for k,v in pairs(Aquarium.defaults) do c[k]=v end
+  return c
 end
-for i=1,900 do advance() end
-assert(seen.spongebob and seen.patrick and jelly.net_released)
-while not jelly.net_held and tank.time<45 do advance() end
-assert(jelly.net_held)
-c[jelly.net_owner.name]=0
-tank:configure(c)
-assert(#tank.buddies==1 and not jelly.net_held and not jelly.net_owner)
-c.jelly=0
-tank:configure(c)
-for i=1,120 do advance() end
-assert(not tank.buddies[1].target and tank.buddies[1].mode=="roam")
-c.patrick,c.spongebob,c.jelly=1,1,2
-tank:configure(c)
-for i=1,45 do advance() end
-assert(tank.buddies[1].target and tank.buddies[2].target and tank.buddies[1].target~=tank.buddies[2].target)
-local a,b=tank.buddies[1].target,tank.buddies[2].target
-c.jelly=0
-tank:configure(c)
-assert(not a.net_owner and not b.net_owner and not tank.buddies[1].target and not tank.buddies[2].target)
-c.jelly=2
-tank:configure(c)
-for i=1,180 do advance() end
-assert(tank.buddies[1].target or tank.buddies[2].target)
-c.fishing=1
-tank:configure(c)
-for _,a in ipairs(tank.buddies) do assert(not a.target and a.mode=="roam") end
-c.style=1
-tank:configure(c)
-assert(#tank.buddies==0)
-print("PASS jelly companions, shared stock, fair turns, release and removal")
+
+local legacy=config()
+legacy.spongebob,legacy.patrick=nil,nil
+legacy=Aquarium.saved_config(legacy)
+assert(legacy.spongebob==0 and legacy.patrick==0)
+legacy.patrick=2
+assert(not Aquarium.valid(legacy))
+
+local function check(rate,sponge,patrick,regular)
+  local c=config()
+  c.style,c.spongebob,c.patrick,c.jelly=4,sponge,patrick,regular
+  c.neon_fps=rate
+  local tank=Aquarium.new(c)
+  tank.buddy_ai=ai
+  tank:configure(c)
+  local shoal=tank.buddy_jellies
+  assert(#shoal==3)
+  local catches,releases={},{}
+  local function advance()
+    tank:step(tank.time+1/rate,1/rate)
+    for _,a in ipairs(tank.buddies) do
+      assert(math.abs(a.y+17-(222+1.5*math.sin(a.x*.062)+.7*math.sin(a.x*.14)))<.01)
+      if a.mode=="recover" then releases[a.name]=true end
+    end
+    for _,f in ipairs(shoal) do
+      assert(f.y>tank.bottom-69 and f.y<tank.bottom-18)
+      if f.net_held then
+        local a=f.net_owner
+        assert(a.mode=="hold" and a.target==f)
+        local x,y=ai.net(a,tank.time)
+        assert(math.abs(x-f.x)+math.abs(y-f.y)<.01)
+        catches[a.name]=(catches[a.name] or 0)+1
+      end
+    end
+    local count=0
+    for _,fish in ipairs(tank.fish) do
+      if fish.id=="jelly" then count=count+1 end
+      assert(not fish.net_owner)
+    end
+    assert(count==regular)
+  end
+  for i=1,18*rate do advance() end
+  for _,a in ipairs(tank.buddies) do
+    assert(catches[a.name] and releases[a.name],a.name.." must catch and release from the bed")
+  end
+  local held
+  for i=1,10*rate do
+    advance()
+    for _,f in ipairs(shoal) do if f.net_held then held=f end end
+    if held then break end
+  end
+  assert(held)
+  c[held.net_owner.name]=0
+  tank:configure(c)
+  assert(not held.net_owner and not held.net_held)
+  if #tank.buddies>0 then
+    assert(tank.buddy_jellies==shoal)
+    c.fishing=1
+    tank:configure(c)
+    for i=1,rate*3 do advance() end
+    for _,f in ipairs(shoal) do assert(not f.net_owner) end
+  end
+  c.patrick,c.spongebob=0,0
+  tank:configure(c)
+  assert(not tank.buddy_jellies and #tank.buddies==0)
+  c.patrick,c.fishing=1,0
+  tank:configure(c)
+  assert(#tank.buddy_jellies==3 and tank.buddy_jellies~=shoal)
+  c.style=1
+  tank:configure(c)
+  assert(not tank.buddy_jellies and #tank.buddies==0)
+end
+for _,rate in ipairs({30,60}) do
+  check(rate,1,0,0)
+  check(rate,0,1,0)
+  check(rate,1,1,2)
+end
+print("PASS grounded catches, reachable companions' shoal, release and independent stock at 30/60 FPS")

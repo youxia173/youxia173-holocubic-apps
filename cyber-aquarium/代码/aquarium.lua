@@ -543,7 +543,7 @@ local function assign_food(tank, now)
       local closest, best, facing = nil, math.huge, 1
       for _, f in ipairs(tank.fish) do
         local within_reach=f.id~="seahorse" or (abs(pellet.x-f.x)<44 and abs(pellet.y-f.y)<49)
-        if not f.entering and not f.net_held and not f.target and now >= f.next_bite and within_reach then
+        if not f.entering and not f.target and now >= f.next_bite and within_reach then
           local w = f.species.half_width
           local side = pellet.x >= f.x and 1 or -1
           local nose = mouth_offset(f)
@@ -1023,7 +1023,7 @@ function Aquarium:step(now, dt, elapsed)
       fish.min_y = min_fish_y(self,fish)
       fish.y = math.max(fish.y,fish.min_y)
     end
-    if not fish.entering and not fish.net_held then bite_near_mouth(self,fish,now) end
+    if not fish.entering then bite_near_mouth(self,fish,now) end
   end
   if Aquarium.uses_reef(self.config.style) then
     self.reef:animate(self,dt)

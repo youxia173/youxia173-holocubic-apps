@@ -124,13 +124,7 @@ local function draw_fish(fish, now, target, x, y)
   local kind = fish.species
   if not x then x,y=tank.angling:position(fish,now) end
   if tank.config.style==4 then
-    local scale
-    if fish.net_held then
-      scale=1-.53*math.min(1,(now-fish.net_owner.started)/.18)
-    elseif fish.net_released and now-fish.net_released<.45 then
-      scale=.47+.53*math.max(0,now-fish.net_released)/.45
-    end
-    neon.fish(target or canvas,fish,now,x,y,scale)
+    neon.fish(target or canvas,fish,now,x,y)
     return
   end
   if fish.id=="jelly" then
