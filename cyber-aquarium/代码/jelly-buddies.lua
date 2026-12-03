@@ -13,23 +13,34 @@ local function enter(a,mode,now)
   a.mode,a.started=mode,now
 end
 
--- All coordinates use the same planted foot line. The pole pivots at the hand.
-local function angle(a,now)
+-- Local coordinates of the mesh center. Its downward-facing rim is four
+-- pixels lower. Keep the rim level over the bell throughout the downstroke.
+local reach=38
+local function mesh(a,now)
   local t=now-a.started
-  local carry=.93+.09*sin(a.stride)
-  if a.mode=="windup" then return mix(a.carry,1.95,ease(t/a.windup)) end
-  if a.mode=="sweep" then return mix(1.95,a.aim,ease(t/a.swing)) end
-  if a.mode=="hold" then
-    return mix(a.aim,1.38,ease(t/.45))-.75*ease((t-.88)/.40)
+  local carryX,carryY=24+2*cos(a.stride),-27+sin(a.stride)
+  if a.mode=="windup" then
+    local lift=ease(t/(a.windup*.78))
+    return mix(carryX,reach,lift),mix(carryY,a.depth-24,lift),1-lift
+  elseif a.mode=="sweep" then
+    return reach,a.depth-24+32*ease(t/a.swing),0
+  elseif a.mode=="hold" then
+    return reach,a.contact-8*ease(t/.42)+9*ease((t-.88)/.40),0
+  elseif a.mode=="recover" then
+    local progress=ease(t/.38)
+    return mix(reach,carryX,progress),mix(a.finish,carryY,progress),progress
   end
-  if a.mode=="recover" then return mix(a.finish,carry,ease(t/.38)) end
-  return carry
+  return carryX,carryY,1
 end
 
 function M.net(a,now)
-  local theta=angle(a,now)
-  local hx,hy=a.x+a.side*(10+5*cos(theta)),a.y-1-5*sin(theta)
-  return hx+a.side*33*cos(theta),hy-33*sin(theta),hx,hy,theta
+  local x,y,tilt=mesh(a,now)
+  local nx,ny=a.x+a.side*x,a.y+y
+  -- The grip follows a fixed length pole attached to the near edge of the rim.
+  local angle=math.asin(clamp((-y-4)/44,.1,.96))
+  local hx=nx-a.side*(9+28*cos(angle))
+  local hy=ny+4+28*sin(angle)
+  return nx,ny,hx,hy,tilt
 end
 
 local function release(a,now)
@@ -37,7 +48,7 @@ local function release(a,now)
   if f then
     if f.net_held then
       f.net_rest=now+2.5
-      f.vx,f.vy=a.side*21,-14
+      f.vx,f.vy=a.side*21,10
     end
     f.net_owner,f.net_held=nil,nil
   end
@@ -133,40 +144,47 @@ function M.step(tank,now,dt)
       if abs(x-a.x)>5 then a.side=x>a.x and 1 or -1 end
       walk(a,x,22,dt)
     elseif a.mode=="approach" or a.mode=="windup" then
-      -- Lead the drifting bell just enough for the short forward sweep.
-      local theta=math.asin(clamp((a.y-1-f.y-f.vy*.16)/38,.12,.95))
-      local reach=10+38*cos(theta)
-      local x=clamp(f.x+f.vx*.16-a.cast_side*reach,tank.left+19,tank.right-19)
+      local lead=a.swing*.68
+      local x=clamp(f.x+f.vx*lead-a.cast_side*reach,tank.left+19,tank.right-19)
       if a.mode=="approach" and abs(x-a.x)>9 then
         a.side=x>a.x and 1 or -1
       else a.side=a.cast_side end
       walk(a,x,a.name=="spongebob" and 70 or 50,dt)
       if a.mode=="approach" and abs(a.x-x)<4 then
-        a.carry=angle(a,now)
+        a.depth=f.y+f.vy*lead-a.y
         enter(a,"windup",now)
-      elseif a.mode=="windup" and now-a.started>=a.windup then
-        a.aim=theta
-        enter(a,"sweep",now)
+      elseif a.mode=="windup" then
+        a.depth=f.y+f.vy*lead-a.y
+        if now-a.started>=a.windup then
+          enter(a,"sweep",now)
+          local nx,ny=M.net(a,now)
+          a.lastGap,a.lastDx=ny-f.y,nx-f.x
+        end
       end
     elseif a.mode=="sweep" then
-      walk(a,a.x+a.side*1.2,30,dt)
-      if now-a.started>=a.swing then
-        local nx,ny=M.net(a,now)
-        if (f.x-nx)^2+(f.y-ny)^2<=10^2 then
-          f.x,f.y,f.net_held=nx,ny,true
-          enter(a,"hold",now)
-        else
-          a.finish=a.aim
-          release(a,now)
-          a.ready=now+.45
-          enter(a,"recover",now)
-        end
+      walk(a,a.x,30,dt)
+      local nx,ny=M.net(a,now)
+      -- Rim crosses the lower half of the bell when the mesh center crosses
+      -- the jelly's center. Interpolate across the frame even at a slow tick.
+      local gap,dx=ny-f.y,nx-f.x
+      local crossed=a.lastGap<0 and gap>=0
+      if crossed and abs(mix(a.lastDx,dx,-a.lastGap/(gap-a.lastGap)))<=8 then
+        a.contact=ny-a.y
+        f.x,f.y,f.net_held=nx,ny,true
+        enter(a,"hold",now)
+      elseif now-a.started>=a.swing then
+        a.finish=ny-a.y
+        release(a,now)
+        a.ready=now+.45
+        enter(a,"recover",now)
+      else
+        a.lastGap,a.lastDx=gap,dx
       end
     elseif a.mode=="hold" then
       walk(a,a.x,25,dt)
       f.x,f.y=M.net(a,now)
       if now-a.started>=1.28 then
-        a.finish=angle(a,now)
+        a.finish=f.y-a.y
         release(a,now)
         enter(a,"recover",now)
       end

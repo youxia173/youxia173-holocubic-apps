@@ -23,10 +23,28 @@ local function check(rate,sponge,patrick,regular)
   local shoal=tank.buddy_jellies
   assert(#shoal==3)
   local catches,releases={},{}
+  local sweeps={}
   local function advance()
     tank:step(tank.time+1/rate,1/rate)
     for _,a in ipairs(tank.buddies) do
       assert(math.abs(a.y+17-(222+1.5*math.sin(a.x*.062)+.7*math.sin(a.x*.14)))<.01)
+      local nx,ny,_,_,tilt=ai.net(a,tank.time)
+      if a.mode=="sweep" then
+        local prev=sweeps[a]
+        assert(tilt==0,"rim must face down during the strike")
+        if prev then
+          assert(ny>=prev.y-.03,"strike must descend")
+        else
+          assert(ny+4<=a.target.y-15 and math.abs(nx-a.target.x)<17,
+            "raised rim must clear the target from above")
+        end
+        sweeps[a]={x=nx,y=ny}
+      else
+        if a.mode=="hold" and sweeps[a] then
+          assert(ny>sweeps[a].y and tilt==0,"contact must occur on the downstroke")
+        end
+        sweeps[a]=nil
+      end
       if a.mode=="recover" then releases[a.name]=true end
     end
     for _,f in ipairs(shoal) do

@@ -142,12 +142,12 @@ function M.new(dir)
     end
     for _,a in ipairs(tank.buddies) do
       local x,y=pixel(a.x),pixel(a.y)
-      local nx,ny,hx,hy,theta=tank.buddy_ai.net(a,now)
+      local nx,ny,hx,hy,carryTilt=tank.buddy_ai.net(a,now)
       nx,ny,hx,hy=pixel(nx),pixel(ny),pixel(hx),pixel(hy)
-      local tilt=math.max(-2,math.min(2,pixel((theta-1.1)*2.3)))*a.side
+      local tilt=pixel(carryTilt)*a.side
       local pose=tank.buddy_ai.pose(a,now)
       local side=a.side>0 and "-r" or "-l"
-      line(canvas,{hx,hy,nx-7*a.side,ny-2+tilt*a.side*2},0xe6b35d,1)
+      line(canvas,{hx,hy,nx-9*a.side,ny+4+tilt*a.side*2},0xe6b35d,1)
       lv_canvas_draw_img(canvas,x-20,y-20,sprite(a.name..side..pose,40,40))
       local sponge=a.name=="spongebob"
       local elbow=pose==3 and 11 or (pose==4 and 16 or 13)

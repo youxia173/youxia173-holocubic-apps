@@ -437,7 +437,7 @@ def build_buddies():
     for x in (30,50,70):
         net.curve(x,47,x+6,72,50+(x-50)*.46,88,width=.52,ink="#4ca3ba")
     net.curve(17,62,52,78,84,59,width=.55,ink="#55bdc6")
-    mesh=net.image()
+    mesh=ImageOps.flip(net.image())
     mesh.save(OUT/"jelly-net.png")
     tile=Image.new("RGBA",(29,29))
     tile.alpha_composite(mesh,(2,5))
