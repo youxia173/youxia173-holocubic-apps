@@ -10,7 +10,7 @@ from build_espresso import bmp565
 OUT = Path(__file__).resolve().parents[1] / "代码" / "neon"
 KINDS = [
     ("blue_dart", 27, 16, "#04cfff"), ("pink_tetra", 27, 18, "#fe52cf"),
-    ("minnow", 31, 15, "#51f6bb"), ("tetra", 30, 21, "#aa74ff"),
+    ("minnow", 35, 19, "#b9ddff"), ("tetra", 30, 21, "#aa74ff"),
     ("plume", 61, 37, "#ff558e"), ("x_tail", 43, 53, "#ffd648"),
     ("large", 73, 49, "#478dff"), ("jelly", 29, 43, "#f660ff"),
 ]
@@ -23,15 +23,16 @@ REEF_LIFE = [
 
 class Tubes:
     """Coordinates run from 0 to 100 on each axis of a portrait."""
-    def __init__(self, w, h, ink):
+    def __init__(self, w, h, ink, *, outline=False):
         self.w, self.h, self.ink = w, h, ink
+        self.outline = outline
         self.mask = Image.new("L", (w*S, h*S))
         self.fill = Image.new("L", self.mask.size)
         self.pen = ImageDraw.Draw(self.mask)
 
     def line(self, points, width=1, body=False):
         pts = [(round(x/100*(self.w-1)*S), round(y/100*(self.h-1)*S)) for x, y in points]
-        if body:
+        if body and not self.outline:
             ImageDraw.Draw(self.fill).polygon(pts, fill=42)
         self.pen.line(pts, fill=255, width=max(1, round(width*S)), joint="curve")
 
@@ -52,10 +53,16 @@ class Tubes:
         core = self.mask
         def halo(radius, gain):
             return core.filter(ImageFilter.GaussianBlur(S*radius)).point(lambda n: min(255, n*gain))
-        energy = ImageChops.add(self.fill, ImageChops.add(halo(2.1, 1.7), halo(.63, 1.8)))
+        if self.outline:
+            # At display resolution two broad halos merge across a small belly.
+            # Keep the luminous edge narrow enough to leave keyed water between strokes.
+            energy = ImageChops.add(halo(1.15, .48), halo(.48, .90))
+        else:
+            energy = ImageChops.add(self.fill, ImageChops.add(halo(2.1, 1.7), halo(.63, 1.8)))
         energy = ImageChops.add(energy, core)
         image = ImageOps.colorize(energy, "black", self.ink)
-        image = ImageChops.screen(image, ImageOps.colorize(core, "black", "#b8bed0"))
+        highlight = "#8293a8" if self.outline else "#b8bed0"
+        image = ImageChops.screen(image, ImageOps.colorize(core, "black", highlight))
         image = image.resize((self.w, self.h), Image.Resampling.LANCZOS)
         # Match the deep water beneath the halo before encoding antialiasing.
         alpha = image.convert("L").point(lambda v: 255 if v > 7 else 0)
@@ -65,7 +72,7 @@ class Tubes:
 
 
 def portrait(kind, w, h, ink, pose):
-    tube = Tubes(w, h, ink)
+    tube = Tubes(w, h, ink, outline=kind not in ("snail","starfish"))
     q, o = tube.curve, tube.oval
     swing = pose*7
     if kind == "large":
@@ -143,15 +150,24 @@ def portrait(kind, w, h, ink, pose):
             tube.line([(x+(5*sin(t*6+k*.8+pulse*pi/2)-8)*t,45+length*t)
                        for t in (i/24 for i in range(25))], .8)
         q(29,37, 32,19,44,31, 52,13,61,30, 67,19,74,35,width=.75)
+    elif kind == "minnow":
+        # Slender silver body, raised back and a forked tail flexing at the wrist.
+        q(27,53, 36,47,46,36, 59,24,73,32, 84,34,93,47,
+          89,55,79,60, 65,76,47,66, 36,61,27,60, 25,57,27,53,width=.9)
+        q(27,54, 19,50,6+swing,29, 8+swing,45,15+swing,54,
+          10+swing,64,6+swing,79, 18,70,27,60,width=.83)
+        q(45,37, 48,29,49,16, 56,21,61,30,width=.76)
+        q(48,67, 48,75,44,81, 53,76,58,69,width=.68)
+        o(77,47,1.6,2.6,width=.75)
     else:
-        depth = {"blue_dart":23, "minnow":18, "pink_tetra":30, "tetra":33}[kind]
+        depth = {"blue_dart":27, "pink_tetra":30, "tetra":33}[kind]
         q(28,48, 56,49-depth,70,51-depth*.72, 83,35,92,51,
           71,54+depth,49,54+depth*.52, 35,59,28,54, 26,50,28,48, body=True)
         q(28,48, 16,44,7+swing,25, 12+swing,50,7+swing,76, 18,68,28,54,width=.85)
         if kind in ("pink_tetra","tetra"):
             q(46,34, 46,23,43,16, 58,21,64,31,width=.82)
-        if kind in ("blue_dart","minnow"):
-            q(32,53, 55,58,67,45,width=.8)
+        if kind == "blue_dart":
+            q(38,54, 46,54,52,51,width=.64)
         else:
             q(60,37, 55,50,62,61,width=.8)
         o(77,45,1.8,2.4)
@@ -262,8 +278,15 @@ def build_creatures(kinds, sheet_name):
                 icon.thumbnail((76,46), Image.Resampling.LANCZOS)
                 choices.paste(icon,(index*80+(80-icon.width)//2,(48-icon.height)//2),icon)
                 if kinds is KINDS and kind!="jelly":
-                    edge=image.resize((max(5,w//4),h),Image.Resampling.LANCZOS)
-                    bmp565(OUT/f"{kind}-edge.bmp",edge)
+                    # Draw a front view at its final width so the side markings
+                    # don't collapse into a solid stripe during a turn.
+                    edge=Tubes(max(10,w//4),h,ink,outline=True)
+                    _,top,_,bottom=image.getbbox()
+                    cy=(top+bottom)*50/h
+                    edge.oval(50,cy,34,(bottom-top)*37/h,width=.8)
+                    edge.line([(22,cy),(5,cy+8),(20,cy+4)],.65)
+                    edge.line([(78,cy),(95,cy+8),(80,cy+4)],.65)
+                    bmp565(OUT/f"{kind}-edge.bmp",edge.image())
     choices.save(OUT/sheet_name)
 
 

@@ -115,7 +115,7 @@ function M.new(dir)
       w,h=18,18
     elseif f.turned_at and now-f.turned_at<.12 and f.id~="seahorse" and f.id~="jelly" then
       key=f.id.."-edge"
-      w=math.max(5,math.floor(w/2))/2
+      w=math.max(10,math.floor(w/2))/2
     end
     lv_canvas_draw_img(canvas,math.floor(x-w),math.floor(y-h),art(key))
   end

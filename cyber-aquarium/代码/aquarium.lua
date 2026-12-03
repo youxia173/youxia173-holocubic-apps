@@ -89,7 +89,7 @@ local jelly={half_width=18,half_height=21,color=0xFFC16C}
 local catalog = {large=large, minnow=minnow, tetra=tetra, blue_dart=blue_dart, pink_tetra=pink_tetra, x_tail=x_tail, plume=plume,jelly=jelly}
 -- Use portrait bounds for feeding, fishing and keeping the fins inside the glass.
 local neon_catalog={}
-for id,size in pairs({blue_dart={27,16},pink_tetra={27,18},minnow={31,15},tetra={30,21},
+for id,size in pairs({blue_dart={27,16},pink_tetra={27,18},minnow={35,19},tetra={30,21},
     plume={61,37},x_tail={43,53},large={73,49},jelly={29,43}}) do
   neon_catalog[id]={half_width=size[1]/2,half_height=size[2]/2,color=catalog[id].color}
 end
