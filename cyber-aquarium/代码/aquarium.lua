@@ -104,7 +104,7 @@ Aquarium.defaults = {
   plants=3, plant_style=3, bubbles=6, crabs=1, interval=-1, sound=2, portion=2, hunger=2
 }
 local reef_defaults = {style=1, chibi_plants=2, reef_bg=5, reef_density=2, reef_air=2, reef_light=1,
-  seahorse=1,starfish=1,snail=1,coral=1,neon_fps=30,
+  seahorse=1,starfish=1,snail=1,coral=1,neon_fps=30,spongebob=0,patrick=0,
   fishing=0,difficulty=3,
   reef_slot1=0, reef_slot2=2, reef_slot3=10, reef_slot4=3, reef_slot5=4, fish_image=0, bg_image=0}
 Aquarium.reef_presets={{2,1,1,1,1,1},{4,2,2,1,2,1},{4,4,4,3,3,2}}
@@ -130,7 +130,7 @@ for k,v in pairs(reef_defaults) do Aquarium.defaults[k]=v end
 Aquarium.apply_presets(Aquarium.defaults)
 local line_group_limit=10
 local limits = {
-  seahorse=6,starfish=6,snail=6,coral=3,
+  seahorse=6,starfish=6,snail=6,coral=3,spongebob=1,patrick=1,
   fishing=1,difficulty=3,
   style=4, reef_bg=8, reef_density=3, reef_air=3, reef_light=2, fish_image=16777215, bg_image=16777215,
   reef_slot1=15, reef_slot2=15, reef_slot3=15, reef_slot4=15, reef_slot5=15,
@@ -378,6 +378,7 @@ function Aquarium:configure(c)
   self.appetite = appetites[c.hunger]
   if self.angling then self.angling:configure(self,self.config,c) end
   self.config = c
+  if self.buddy_ai then self.buddy_ai.configure(self,c) end
   if c.style==4 then
     self.neon_water=self.neon_water or new_water()
     step_water(self,0)
@@ -542,7 +543,7 @@ local function assign_food(tank, now)
       local closest, best, facing = nil, math.huge, 1
       for _, f in ipairs(tank.fish) do
         local within_reach=f.id~="seahorse" or (abs(pellet.x-f.x)<44 and abs(pellet.y-f.y)<49)
-        if not f.entering and not f.target and now >= f.next_bite and within_reach then
+        if not f.entering and not f.net_held and not f.target and now >= f.next_bite and within_reach then
           local w = f.species.half_width
           local side = pellet.x >= f.x and 1 or -1
           local nose = mouth_offset(f)
@@ -1022,13 +1023,14 @@ function Aquarium:step(now, dt, elapsed)
       fish.min_y = min_fish_y(self,fish)
       fish.y = math.max(fish.y,fish.min_y)
     end
-    if not fish.entering then bite_near_mouth(self,fish,now) end
+    if not fish.entering and not fish.net_held then bite_near_mouth(self,fish,now) end
   end
   if Aquarium.uses_reef(self.config.style) then
     self.reef:animate(self,dt)
     self.reef:bubbles(self,now,dt)
   else update_bubbles(self,now,dt) end
   if self.config.style==4 then graze(self,now,dt) end
+  if self.buddies and #self.buddies>0 then self.buddy_ai.step(self,now,dt) end
   if angling then angling:contact(self,now,mouth_offset) end
 end
 

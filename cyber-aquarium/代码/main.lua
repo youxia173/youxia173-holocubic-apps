@@ -12,6 +12,10 @@ local neon
 local tank = Aquarium.new(web.config,Aquarium.uses_reef(web.config.style) and get_reef() or nil)
 local swim_checked=false
 local function open_neon()
+  if not tank.buddy_ai then
+    tank.buddy_ai=dofile(directory.."/jelly-buddies.lua")
+    tank.buddy_ai.configure(tank,tank.config)
+  end
   if not swim_checked then
     swim_checked=true
     local ok,mod=pcall(require,directory.."/modules/swim.so")
@@ -119,7 +123,16 @@ end
 local function draw_fish(fish, now, target, x, y)
   local kind = fish.species
   if not x then x,y=tank.angling:position(fish,now) end
-  if tank.config.style==4 then neon.fish(target or canvas,fish,now,x,y);return end
+  if tank.config.style==4 then
+    local scale
+    if fish.net_held then
+      scale=1-.53*math.min(1,(now-fish.net_owner.started)/.18)
+    elseif fish.net_released and now-fish.net_released<.45 then
+      scale=.47+.53*math.max(0,now-fish.net_released)/.45
+    end
+    neon.fish(target or canvas,fish,now,x,y,scale)
+    return
+  end
   if fish.id=="jelly" then
     lv_canvas_draw_img(target or canvas,math.floor(x-kind.half_width+.5),math.floor(y-kind.half_height+.5),fish.jelly_frame)
     return
@@ -265,6 +278,7 @@ local function render(first)
       draw(fish.spark_x-4, fish.spark_y-10, "*", 0xFFECA2)
     end
   end
+  if neon then neon.buddies(canvas,tank,now) end
   draw_line_catch()
   for _, pellet in ipairs(tank.food) do
     circle(pellet.x, pellet.y, pellet.radius, 0xFFDC40, 2)

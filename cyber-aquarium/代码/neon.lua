@@ -133,6 +133,18 @@ function M.new(dir)
     local bed=222+1.5*math.sin(x*.062)+.7*math.sin(x*.14)
     lv_canvas_draw_img(canvas,math.floor(x)-17,math.floor(bed)-15,sprite("crab"..pose,34,19))
   end
+  function renderer.buddies(canvas,tank,now)
+    for _,a in ipairs(tank.buddies) do
+      local x,y=math.floor(a.x+.5),math.floor(a.y+.5)
+      local nx,ny=tank.buddy_ai.net(a,now)
+      nx,ny=math.floor(nx+.5),math.floor(ny+.5)
+      line(canvas,{x+13*a.side,y+1,nx,ny+8},0xe6b35d,1)
+      local side=a.side>0 and "-r" or "-l"
+      local pose=math.floor(a.stride)%2
+      lv_canvas_draw_img(canvas,x-20,y-20,sprite(a.name..side..pose,40,40))
+      lv_canvas_draw_img(canvas,nx-12,ny-9,sprite("jelly-net",25,19))
+    end
+  end
   function renderer.fish(canvas,f,now,x,y,scale)
     local rate=swim_rates[f.id] or 4.5
     local pose=math.floor(now*rate+f.phase)%2

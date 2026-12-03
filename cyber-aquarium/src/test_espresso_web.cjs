@@ -120,7 +120,19 @@ function flush(){
   assert.equal(nodes.espresso.hidden,true);
   await flush();assert.equal(lastRequest.config.style,3);assert.equal(lastRequest.config.chibi1,4);
   assert.equal(lastRequest.config.chibi_plants,6);
+  assert.equal(nodes.buddies.hidden,true);
   nodes.neonStyle.click();
+  assert.equal(nodes.buddies.hidden,false);
+  const buddies=nodes.buddiesGrid.children.map(card=>card.children[3].children);
+  for(const step of buddies){
+    assert.equal(step[0].disabled,true);
+    step[2].click();
+    assert.equal(step[2].disabled,true);
+  }
+  await flush();
+  assert.equal(lastRequest.config.spongebob,1);assert.equal(lastRequest.config.patrick,1);
+  buddies[0][0].click();await flush();
+  assert.equal(lastRequest.config.spongebob,0);assert.equal(lastRequest.config.patrick,1);
   assert.equal(nodes.neonFpsRow.hidden,false);
   assert.equal(nodes.neon_fps.value,"30");
   edit("neon_fps",60);
