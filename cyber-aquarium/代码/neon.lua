@@ -65,20 +65,36 @@ end
 
 function M.new(dir)
   local cache, water = {}, {}
+  local image_dir=dir:gsub("^/sd/","S:/").."/neon/"
+  local glass
   local draw_leaves=dofile(dir.."/plants.lua")
   local renderer={}
-  local function art(key)
+  local function sprite(key,w,h)
     if not cache[key] then
-      local handle=lv_img_load_bmp565(dir.."/neon/"..key..".bmp")
-      assert(handle and handle>0,"Cannot load neon bitmap "..key)
-      cache[key]={handle=handle}
+      local path=image_dir..key..".png"
+      -- Decode a pose once into an alpha canvas. Later frames composite it
+      -- directly on the live tank, including when drawn over another animal.
+      local id=LV_IMG_CF_TRUE_COLOR_ALPHA and lv_canvas_create(lv_scr_act(),w,h,LV_IMG_CF_TRUE_COLOR_ALPHA)
+      if id and id>0 then
+        lv_obj_add_flag(id,LV_OBJ_FLAG_HIDDEN)
+        lv_canvas_fill_bg(id,0,0)
+        lv_canvas_draw_img(id,0,0,path)
+        cache[key]={canvas_id=id}
+      else
+        cache[key]=path
+      end
     end
     return cache[key]
   end
   function renderer.scene(canvas,tank)
-    -- Keyed glass and fish skip black pixels, so erase the previous poses first.
+    -- Clear last frame, then draw the static keyed glass and the alpha sprites.
     lv_canvas_fill_bg(canvas,0x000000,255)
-    lv_canvas_draw_img(canvas,0,0,art("glass"))
+    if not glass then
+      local handle=lv_img_load_bmp565(dir.."/neon/glass.bmp")
+      assert(handle and handle>0,"Cannot load neon glass")
+      glass={handle=handle}
+    end
+    lv_canvas_draw_img(canvas,0,0,glass)
     for i=0,51 do
       local x=7+i*6
       water[2*i+1]=x
@@ -100,9 +116,9 @@ function M.new(dir)
     local x=151+(index-1)*30+stride*65
     local pose=math.abs(stride)<1 and math.floor(now*6)%2 or 0
     local bed=222+1.5*math.sin(x*.062)+.7*math.sin(x*.14)
-    lv_canvas_draw_img(canvas,math.floor(x)-17,math.floor(bed)-15,art("crab"..pose))
+    lv_canvas_draw_img(canvas,math.floor(x)-17,math.floor(bed)-15,sprite("crab"..pose,34,19))
   end
-  function renderer.fish(canvas,f,now,x,y)
+  function renderer.fish(canvas,f,now,x,y,scale)
     local rate=swim_rates[f.id] or 4.5
     local pose=math.floor(now*rate+f.phase)%2
     if f.id=="jelly" then pose=math.floor((now*.62+f.phase)*4)%4 end
@@ -119,10 +135,16 @@ function M.new(dir)
       key=f.id.."-edge"
       w=math.max(10,math.floor(w/2))/2
     end
-    lv_canvas_draw_img(canvas,math.floor(x-w),math.floor(y-h),art(key))
+    local src=sprite(key,2*w,2*h)
+    local options=scale and {zoom=math.floor(256*scale+.5),pivot={x=math.floor(w),y=math.floor(h)},antialias=true}
+    lv_canvas_draw_img(canvas,math.floor(x-w),math.floor(y-h),src,options)
   end
   function renderer.close()
-    for k,src in pairs(cache) do lv_img_free_handle(src.handle);cache[k]=nil end
+    for k,src in pairs(cache) do
+      if type(src)=="table" then lv_obj_del(src.canvas_id) end
+      cache[k]=nil
+    end
+    if glass then lv_img_free_handle(glass.handle);glass=nil end
   end
   return renderer
 end

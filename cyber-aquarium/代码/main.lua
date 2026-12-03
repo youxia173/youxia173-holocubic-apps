@@ -150,7 +150,7 @@ end
 local catch_canvas,catch_subject
 local function prepare_catch(now)
   local r=tank.angling
-  if r.phase~="lift" or Aquarium.uses_reef(tank.config.style) then catch_subject=nil;return end
+  if r.phase~="lift" or tank.config.style~=1 then catch_subject=nil;return end
   if catch_subject==r.fish then return end
   if tank.config.style==1 and r.fish.id=="jelly" and not r.fish.jelly_frame then
     if not jelly_frames[0] then
@@ -174,6 +174,10 @@ end
 local function draw_line_catch()
   local r=tank.angling
   if r.phase~="lift" then return end
+  if neon then
+    neon.fish(canvas,r.fish,r.started,r.air_x,r.air_y,r.scale)
+    return
+  end
   lv_canvas_draw_img(canvas,math.floor(r.air_x-52+.5),math.floor(r.air_y-28+.5),{canvas_id=catch_canvas},
     {zoom=math.floor(256*r.scale+.5),pivot={x=52,y=28},antialias=true})
 end

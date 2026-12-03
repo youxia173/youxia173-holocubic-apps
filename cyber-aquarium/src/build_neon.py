@@ -1,4 +1,4 @@
-"""Rasterize original aquarium line art with baked light for the keyed RGB565 blitter."""
+"""Build straight-alpha neon sprites and the keyed RGB565 glass backdrop."""
 from math import cos, pi, sin
 from pathlib import Path
 from random import Random
@@ -64,9 +64,18 @@ class Tubes:
         highlight = "#8293a8" if self.outline else "#b8bed0"
         image = ImageChops.screen(image, ImageOps.colorize(core, "black", highlight))
         image = image.resize((self.w, self.h), Image.Resampling.LANCZOS)
-        alpha = image.convert("L").point(lambda v: 255 if v > 7 else 0)
-        image.putalpha(alpha)
-        return image
+        # The RGB channels above describe light on black. Unmatte the color so
+        # the faint halo contributes a little light instead of painting a dark rim.
+        rgba = Image.new("RGBA", image.size)
+        pixels = []
+        for r,g,b in image.getdata():
+            alpha = max(r,g,b)
+            if alpha <= 5:
+                pixels.append((0,0,0,0))
+            else:
+                pixels.append((round(r*255/alpha),round(g*255/alpha),round(b*255/alpha),alpha))
+        rgba.putdata(pixels)
+        return rgba
 
 
 def portrait(kind, w, h, ink, pose):
@@ -244,24 +253,24 @@ def plant_choices():
 
 
 def build_creatures(kinds, sheet_name):
-    choices = Image.new("RGB", (len(kinds)*80,48), "black")
+    choices = Image.new("RGBA", (len(kinds)*80,48))
     for index,(kind,w,h,ink) in enumerate(kinds):
         poses=4 if kind=="jelly" else (3 if kind=="starfish" else 2)
         for pose in range(poses):
             image = portrait(kind,w,h,ink,pose)
             for side,art in (("r",image),("l",ImageOps.mirror(image))):
-                bmp565(OUT/f"{kind}-{side}{pose}.bmp",art)
+                art.save(OUT/f"{kind}-{side}{pose}.png")
                 if kind=="snail":
                     # Precompute curved-corner and wall poses for the native keyed blitter.
                     tile=Image.new("RGBA",(36,36))
                     tile.paste(art,((36-w)//2,(36-h)//2))
                     for tilt in (-2,-1,1,2):
                         rotated=tile.rotate(-45*tilt,Image.Resampling.BICUBIC)
-                        bmp565(OUT/f"snail-{side}{pose}-t{tilt}.bmp",rotated)
+                        rotated.save(OUT/f"snail-{side}{pose}-t{tilt}.png")
             if pose==0:
                 icon = image.copy()
                 icon.thumbnail((76,46), Image.Resampling.LANCZOS)
-                choices.paste(icon,(index*80+(80-icon.width)//2,(48-icon.height)//2),icon)
+                choices.paste(icon,(index*80+(80-icon.width)//2,(48-icon.height)//2))
                 if kinds is KINDS and kind!="jelly":
                     # Draw a front view at its final width so the side markings
                     # don't collapse into a solid stripe during a turn.
@@ -271,7 +280,7 @@ def build_creatures(kinds, sheet_name):
                     edge.oval(50,cy,34,(bottom-top)*37/h,width=.8)
                     edge.line([(22,cy),(5,cy+8),(20,cy+4)],.65)
                     edge.line([(78,cy),(95,cy+8),(80,cy+4)],.65)
-                    bmp565(OUT/f"{kind}-edge.bmp",edge.image())
+                    edge.image().save(OUT/f"{kind}-edge.png")
     choices.save(OUT/sheet_name)
 
 
@@ -282,4 +291,4 @@ if __name__ == "__main__":
     plant_choices()
     bmp565(OUT/"glass.bmp",scenery())
     for pose in range(2):
-        bmp565(OUT/f"crab{pose}.bmp",crab(pose))
+        crab(pose).save(OUT/f"crab{pose}.png")
