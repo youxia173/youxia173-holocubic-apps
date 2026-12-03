@@ -202,6 +202,7 @@ local function next_feed(now, interval)
 end
 
 -- Keep existing fish (and their motion) when the Web UI changes another setting.
+local schooling={blue_dart=true,pink_tetra=true,minnow=true,tetra=true}
 local function stock_lines(self,c)
   local retained, used, counts = {}, {}, {}
   for _, f in ipairs(self.fish) do
@@ -223,9 +224,23 @@ local function stock_lines(self,c)
         y=33+kind.half_height+((i*47)%math.floor(self.bottom-45-2*kind.half_height))
       end
       local direction = i % 2 == 1 and 1 or -1
+      if c.style==4 and schooling[id] and n>1 then
+        for _,lead in ipairs(retained) do
+          if lead.id==id then
+            direction=lead.direction
+            x=clamp(lead.x-direction*((n//2)*21),self.left+kind.half_width,self.right-kind.half_width)
+            y=clamp(lead.y+(n%2==0 and -9 or 9),45+kind.half_height,self.bottom-kind.half_height-3)
+            break
+          end
+        end
+      end
       local speed = 14 + i * 7 % 10
       if id=="jelly" then speed=speed*0.56 end
-      if id=="seahorse" then speed=speed*.36 end
+      if id=="seahorse" then
+        x=n%2==1 and 277-((n-1)//2)*44 or 43+(n//2-1)*44
+        y=151+13*sin(n*2)
+        speed=0
+      end
       local color
       if kind.color then
         color = kind.color
@@ -239,7 +254,7 @@ local function stock_lines(self,c)
       retained[i] = {
         id=id, species=kind, x=x, y=y, direction=direction, facing=direction,
         vx=speed*direction, vy=0, speed=speed, depth=y, cruise_speed=speed,
-        home_depth=y, next_course=self.time + math.random(16, 55)/10,
+        home_depth=y, home_x=x, next_course=self.time + math.random(16, 55)/10,
         phase=math.random()*tau, spark=0, next_bite=0, color=color
       }
     end
@@ -262,10 +277,10 @@ local function stock_floor(tank,c)
   end
   for _,id in ipairs({"starfish","snail"}) do
     for i=counts[id]+1,c[id] do
-      local x=32+((i*93+(id=="snail" and 150 or 0))%249)
+      local x=32+((i*93+(id=="snail" and 200 or 62))%249)
       local kind=neon_catalog[id]
       tank.floor_stock[#tank.floor_stock+1]={id=id,species=kind,x=x,y=tank.bottom-kind.half_height,
-        facing=i%2==0 and -1 or 1,phase=i*1.8,next_bite=0}
+        anchor=x,track=x-20,facing=i%2==1 and -1 or 1,phase=i*1.8,next_bite=0}
     end
   end
 end
@@ -470,7 +485,8 @@ local function assign_food(tank, now)
     if not pellet.airborne and pellet.age >= tank.appetite.notice then
       local closest, best, facing = nil, math.huge, 1
       for _, f in ipairs(tank.fish) do
-        if not f.entering and not f.target and now >= f.next_bite then
+        local within_reach=f.id~="seahorse" or (abs(pellet.x-f.x)<44 and abs(pellet.y-f.y)<49)
+        if not f.entering and not f.target and now >= f.next_bite and within_reach then
           local w = f.species.half_width
           local side = pellet.x >= f.x and 1 or -1
           local nose = mouth_offset(f)
@@ -511,7 +527,7 @@ local function choose_courses(tank, now)
     if fish.x < leftmost.x then leftmost = fish end
     if fish.x > rightmost.x then rightmost = fish end
   end
-  if #tank.fish == 1 then return end
+  if #tank.fish == 1 or tank.config.style==4 then return end
   if rightward == 0 then
     leftmost.direction = 1
   elseif rightward == #tank.fish then
@@ -521,20 +537,19 @@ end
 
 -- Neighbouring small fish of the same species form a loose school. Leaders are
 -- picked from the current stock so removing or catching one releases its followers.
-local schooling={blue_dart=true,pink_tetra=true,minnow=true,tetra=true}
 local function neon_school(tank)
   local leaders, counts={},{}
   for _,f in ipairs(tank.fish) do
     if schooling[f.id] and not f.entering then
+      f.school_vx=nil
       local lead=leaders[f.id]
       if lead then
         local n=counts[f.id]
         local side=lead.direction
-        local target_x=lead.x-side*(1+(n-1)//2)*(f.species.half_width*2+2)
-        f.direction=target_x>f.x+4 and 1 or (target_x<f.x-4 and -1 or side)
-        f.speed=clamp(lead.cruise_speed+(target_x-f.x)*side*.55,9,42)
-        if f.direction~=side then f.speed=lead.cruise_speed end
-        f.depth=lead.y+(n%2==1 and -1 or 1)*(f.species.half_height+4)
+        local rank=1+(n-1)//2
+        local target_x=lead.x-side*rank*(f.species.half_width+6)
+        f.school_vx=clamp(lead.vx+(target_x-f.x)*1.65,-48,48)
+        f.depth=lead.y+(n%2==1 and -1 or 1)*(f.species.half_height+2)
         counts[f.id]=n+1
       else
         leaders[f.id],counts[f.id]=f,1
@@ -601,6 +616,9 @@ local function keep_apart(tank, dt)
       local passing = (a.vx > 8 and b.vx < -8) or (b.vx > 8 and a.vx < -8)
       local width = a.species.half_width + b.species.half_width
       local height = a.species.half_height + b.species.half_height
+      if tank.config.style==4 and a.id==b.id and schooling[a.id] then
+        width,height=width*.68,height*.62
+      end
       local gap_x = (passing and width*0.88 or width+6) - abs(dx)
       local gap_y = (passing and height*0.75 or height+6) - abs(dy)
       if gap_x > 0 and gap_y > 0 and not a.entering and not b.entering then
@@ -651,32 +669,83 @@ local function bite_near_mouth(tank, fish, now)
   end
 end
 
--- The two grazers stay on the sand. They only approach food near the floor.
+local function sand_y(x)
+  return 222+1.5*sin(x*.062)+.7*sin(x*.14)
+end
+
+-- Track distance increases down the left pane, across the sand, then up the
+-- right pane. Each rounded corner keeps the foot in contact while it turns.
+local radius=12
+local bend=math.pi*radius/2
+local bottom_left,bottom_right=20,300
+local span=bottom_right-bottom_left
+local function crawl(tank,f,now,dt)
+  local low=-bend-(sand_y(bottom_left)-radius-tank:surface(8)-17)
+  local high=span+bend+(sand_y(bottom_right)-radius-tank:surface(312)-17)
+  local stride=3.8+.65*sin(now*2+f.phase)
+  f.track=clamp(f.track+f.facing*stride*dt,low,high)
+  if f.track<=low then f.facing=1 elseif f.track>=high then f.facing=-1 end
+  local d=f.track
+  local x,y,a
+  if d<0 then
+    a=clamp(-d/radius,0,math.pi/2)
+    x=bottom_left-radius*sin(a)
+    y=sand_y(bottom_left)-radius*(1-cos(a))+math.min(0,d+bend)
+  elseif d>span then
+    a=-clamp((d-span)/radius,0,math.pi/2)
+    x=bottom_right-radius*sin(a)
+    y=sand_y(bottom_right)-radius*(1-cos(a))-math.max(0,d-span-bend)
+  else
+    x=bottom_left+d
+    y=sand_y(x)
+    a=0
+  end
+  f.x,f.y=x+6*sin(a),y-6*cos(a)
+  f.tilt=math.floor(a*4/math.pi+.5)
+  return f.x+f.facing*9*cos(a)-3*sin(a),f.y+f.facing*9*sin(a)+3*cos(a)
+end
+
 local function graze(tank,now,dt)
   for _,f in ipairs(tank.floor_stock) do
-    local kind=f.species
-    local speed=f.id=="snail" and 4 or 1.8
-    local nearest,dist=nil,math.huge
-    for i,p in ipairs(tank.food) do
-      local dx=abs(p.x-f.x)
-      if not p.airborne and p.y>=tank.bottom-36 and dx<dist then nearest,dist=i,dx end
+    local mouth_x,mouth_y
+    if f.id=="snail" then
+      mouth_x,mouth_y=crawl(tank,f,now,dt)
+    else
+      f.x=f.anchor+.8*sin(now*1.3+f.phase)
+      f.y=sand_y(f.anchor)-f.species.half_height+2
+      mouth_x,mouth_y=f.x,f.y+4
     end
-    local p=tank.food[nearest]
-    local dx=speed*f.facing
-    if p then
-      f.facing=p.x>=f.x and 1 or -1
-      dx=clamp((p.x-f.x-kind.mouth*f.facing)*2,-speed*4,speed*4)
+    if now>=f.next_bite then
+      for i,p in ipairs(tank.food) do
+        if not p.airborne and p.age>=p.edible and abs(p.x-mouth_x)<=5+p.radius and abs(p.y-mouth_y)<=5+p.radius then
+          table.remove(tank.food,i)
+          tank.eaten=tank.eaten+1
+          f.next_bite=now+tank.appetite.pause
+          break
+        end
+      end
     end
-    local left,right=tank.left+kind.half_width,tank.right-kind.half_width
-    f.x=clamp(f.x+dx*dt,left,right)
-    f.y=222+1.5*sin(f.x*.062)+.7*sin(f.x*.14)-kind.half_height+2
-    if p and now>=f.next_bite and abs(p.x-f.x-kind.mouth*f.facing)<=5+p.radius and p.y>=f.y-1 then
-      table.remove(tank.food,nearest)
-      tank.eaten=tank.eaten+1
-      f.next_bite=now+tank.appetite.pause
-    end
-    if f.x<=left then f.facing=1 elseif f.x>=right then f.facing=-1 end
   end
+end
+
+-- Velocities in display pixels per second. Stock, bites, catches and collision
+-- bounds all use these positions, including the seahorse's home after feeding.
+local function neon_velocity(tank,f,now,vx,vy)
+  local phase=f.phase
+  if f.id=="seahorse" then
+    local home=f.home_x+4*sin(now*.44+phase)
+    local depth=f.home_depth+8*sin(now*.56+phase)+3*sin(now*.97+phase)
+    return clamp((home-f.x)*1.4,-18,18),clamp((depth-f.y)*1.4,-17,17)
+  elseif f.id=="jelly" then
+    local pulse=(now*.62+phase)%1
+    local depth=f.home_depth+26*sin(now*.16+phase)
+    return vx*.65+4*sin(now*.39+phase), (depth-f.y)*.62+9-30*math.exp(-pulse*5)+tank.flow_y*16
+  elseif f.id=="large" or f.id=="x_tail" or f.id=="plume" then
+    local beat=now*.9+phase
+    local glide=f.id=="large" and .83 or (f.id=="plume" and .70 or 1.05)
+    return vx*glide*(1+.16*sin(beat)),vy+sin(beat*.55)*(f.id=="x_tail" and 10 or 4)
+  end
+  return (f.school_vx or vx)*(1+.14*sin(now*2+phase)),vy
 end
 
 function Aquarium:step(now, dt, elapsed)
@@ -729,6 +798,7 @@ function Aquarium:step(now, dt, elapsed)
     local vx = fish.speed * (fish.direction + self.flow_x * 0.68)
     local depth = fish.depth + sin(now * 0.85 + fish.phase) * 10
     local vy = (depth - fish.y) * 1.15 + self.flow_y * 40
+    if self.config.style==4 then vx,vy=neon_velocity(self,fish,now,vx,vy) end
     if pellet then
       local aim_x = clamp(pellet.x - fish.bite_side*mouth_offset(fish), left, right)
       local pursuit=self.appetite.pursuit*(pellet==angling and 0.88 or 1)
@@ -737,8 +807,10 @@ function Aquarium:step(now, dt, elapsed)
     end
     fish.vx = smooth(fish.vx, vx, 5.5, dt)
     fish.vy = smooth(fish.vy, vy, 4, dt)
+    local last_facing=fish.facing
     if pellet then fish.facing = fish.bite_side
-    elseif abs(fish.vx) > 2 then fish.facing = fish.vx > 0 and 1 or -1 end
+    elseif abs(fish.vx) > (fish.id=="seahorse" and 8 or 2) then fish.facing = fish.vx > 0 and 1 or -1 end
+    if self.config.style==4 and fish.facing~=last_facing then fish.turned_at=now end
     if fish.entering then
       local side=fish.entering
       fish.direction,fish.facing,fish.vx=side,side,side*math.max(32,fish.cruise_speed)

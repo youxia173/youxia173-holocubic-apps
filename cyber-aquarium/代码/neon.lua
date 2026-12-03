@@ -1,5 +1,6 @@
 -- Original illuminated glass aquarium for the 320 x 240 RGB565 canvas.
 local M = {}
+local swim_rates={snail=1.2,large=2.8,plume=2.6,x_tail=3.2,seahorse=2}
 local function line(canvas, points, color, width)
   lv_canvas_draw_line(canvas, points, #points//2, {color=color, width=width})
 end
@@ -91,15 +92,32 @@ function M.new(dir)
     end
     for _,f in ipairs(tank.floor_stock) do renderer.fish(canvas,f,tank.time,f.x,f.y) end
   end
-  function renderer.crab(canvas,x,bottom,phase)
-    local pose=math.floor(phase*4)%2
-    lv_canvas_draw_img(canvas,x-17,bottom-14,art("crab"..pose))
+  function renderer.crab(canvas,index,now)
+    local phase=(now*.19+index*.9)%(2*math.pi)
+    local stride=math.max(-1,math.min(1,math.sin(phase)*1.45))
+    local x=151+(index-1)*30+stride*65
+    local pose=math.abs(stride)<1 and math.floor(now*6)%2 or 0
+    local bed=222+1.5*math.sin(x*.062)+.7*math.sin(x*.14)
+    lv_canvas_draw_img(canvas,math.floor(x)-17,math.floor(bed)-15,art("crab"..pose))
   end
   function renderer.fish(canvas,f,now,x,y)
-    local rate=(f.id=="starfish" or f.id=="snail") and .85 or (f.id=="jelly" and 1.7 or 3.4)
+    local rate=swim_rates[f.id] or 4.5
     local pose=math.floor(now*rate+f.phase)%2
+    if f.id=="jelly" then pose=math.floor((now*.62+f.phase)*4)%4 end
+    if f.id=="starfish" then
+      local rock=math.sin(now*1.3+f.phase)
+      pose=rock<-.4 and 0 or (rock>.4 and 1 or 2)
+    end
     local key=f.id..(f.facing>0 and "-r" or "-l")..pose
-    lv_canvas_draw_img(canvas,math.floor(x-f.species.half_width),math.floor(y-f.species.half_height),art(key))
+    local w,h=f.species.half_width,f.species.half_height
+    if f.id=="snail" and f.tilt and f.tilt~=0 then
+      key=key.."-t"..f.tilt
+      w,h=18,18
+    elseif f.turned_at and now-f.turned_at<.12 and f.id~="seahorse" and f.id~="jelly" then
+      key=f.id.."-edge"
+      w=math.max(5,math.floor(w/2))/2
+    end
+    lv_canvas_draw_img(canvas,math.floor(x-w),math.floor(y-h),art(key))
   end
   function renderer.close()
     for k,src in pairs(cache) do lv_img_free_handle(src.handle);cache[k]=nil end

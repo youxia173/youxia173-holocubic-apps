@@ -136,7 +136,7 @@ function Fishing:restock(tank,now)
       local kind=old.species
       local depth=math.min(tank.bottom-kind.half_height-3,math.max(tank:surface(160)+kind.half_height+8,old.home_depth+math.random(-12,12)))
       local f={id=old.id,species=kind,breed=old.breed,group=old.group,image=old.image,poses=old.poses,color=old.color,
-        x=side==1 and -kind.half_width-3 or 320+kind.half_width+3,y=depth,home_depth=depth,depth=depth,
+        x=side==1 and -kind.half_width-3 or 320+kind.half_width+3,y=depth,home_depth=depth,home_x=old.home_x,depth=depth,
         direction=side,facing=side,entering=side,speed=old.cruise_speed,cruise_speed=old.cruise_speed,vx=side*32,vy=0,
         turn_step=old.turn_step and side*3,phase=math.random()*6.28,swim_phase=math.random()*6.28,
         next_course=now+4,next_bite=now,spark=0}

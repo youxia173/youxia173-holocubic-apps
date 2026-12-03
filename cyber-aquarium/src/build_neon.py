@@ -121,21 +121,26 @@ def portrait(kind, w, h, ink, pose):
             o(x,y,1.5,2,1.4)
     elif kind == "starfish":
         points=[]
+        lean=(-1,1,0)[pose]
         for i in range(11):
             a=i*pi/5-pi/2
             r=40 if i%2==0 else 19
-            points.append((50+r*cos(a)+pose*2*sin(a*2),51+r*sin(a)))
+            y=51+r*sin(a)
+            points.append((50+r*cos(a)+lean*(88-y)*.105,y))
         tube.line(points,1.1,body=True)
         for i in range(5):
             a=i*2*pi/5-pi/2
-            o(50+20*cos(a),51+20*sin(a),1.5,1.5,.7)
+            y=51+20*sin(a)
+            o(50+20*cos(a)+lean*(88-y)*.105,y,1.5,1.5,.7)
     elif kind == "jelly":
+        pulse=pose
+        pose=(0,.65,1,.45)[pulse]
         q(15,43, 11,13+pose*4,41,10+pose*4, 77,3+pose*4,86,37,
           87,45,82,46, 74,39,67,46, 59,39,51,47, 43,40,35,47, 25,41,18,46, 15,46,15,43,body=True)
         for k in range(5):
             x = 25+12*k
             length = (38,46,33,44,37)[k]
-            tube.line([(x+5*sin(t*6+k*.8+pose*1.7)*t,45+length*t)
+            tube.line([(x+(5*sin(t*6+k*.8+pulse*pi/2)-8)*t,45+length*t)
                        for t in (i/24 for i in range(25))], .8)
         q(29,37, 32,19,44,31, 52,13,61,30, 67,19,74,35,width=.75)
     else:
@@ -240,14 +245,25 @@ def plant_choices():
 def build_creatures(kinds, sheet_name):
     choices = Image.new("RGB", (len(kinds)*80,48), "#091020")
     for index,(kind,w,h,ink) in enumerate(kinds):
-        for pose in range(2):
+        poses=4 if kind=="jelly" else (3 if kind=="starfish" else 2)
+        for pose in range(poses):
             image = portrait(kind,w,h,ink,pose)
             for side,art in (("r",image),("l",ImageOps.mirror(image))):
                 bmp565(OUT/f"{kind}-{side}{pose}.bmp",art)
+                if kind=="snail":
+                    # Precompute curved-corner and wall poses for the native keyed blitter.
+                    tile=Image.new("RGBA",(36,36))
+                    tile.paste(art,((36-w)//2,(36-h)//2))
+                    for tilt in (-2,-1,1,2):
+                        rotated=tile.rotate(-45*tilt,Image.Resampling.BICUBIC)
+                        bmp565(OUT/f"snail-{side}{pose}-t{tilt}.bmp",rotated)
             if pose==0:
                 icon = image.copy()
                 icon.thumbnail((76,46), Image.Resampling.LANCZOS)
                 choices.paste(icon,(index*80+(80-icon.width)//2,(48-icon.height)//2),icon)
+                if kinds is KINDS and kind!="jelly":
+                    edge=image.resize((max(5,w//4),h),Image.Resampling.LANCZOS)
+                    bmp565(OUT/f"{kind}-edge.bmp",edge)
     choices.save(OUT/sheet_name)
 
 

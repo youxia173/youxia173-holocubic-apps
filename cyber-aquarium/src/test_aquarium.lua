@@ -835,3 +835,43 @@ assert(open_packs==0 and not next(tiles))
 for h=1,#assets do assert(freed[h]) end
 print("PASS chibi stock migration, keyed assets, swim/turn headings and feeding")
 print("PASS Espresso stock, habitat, cache, settings migration and line-mode return")
+-- The snail must traverse both walls with the foot towards the glass. The
+-- starfish and the hovering seahorse must not drift away during the same run.
+do
+  local c={}
+  for key,v in pairs(aquarium.defaults) do c[key]=v end
+  c.style,c.interval,c.snail,c.starfish,c.seahorse=4,0,1,1,1
+  for _,id in ipairs({"blue_dart","pink_tetra","minnow","tetra","large","plume","x_tail","jelly"}) do c[id]=0 end
+  local t=aquarium.new(c)
+  local star,snail=t.floor_stock[1],t.floor_stock[2]
+  local horse=t.fish[1]
+  local left_up,left_down,right_up,right_down=false,false,false,false
+  for i=1,9000 do
+    local old_x,old_y=snail.x,snail.y
+    t:step(i/30,1/30)
+    assert(math.abs(star.x-star.anchor)<1 and math.abs(horse.x-horse.home_x)<5)
+    assert(math.abs(horse.y-horse.home_depth)<12)
+    if i>1 then assert(math.abs(snail.x-old_x)<1 and math.abs(snail.y-old_y)<1) end
+    if snail.y<140 and snail.tilt==2 then
+      left_up=left_up or snail.y<old_y
+      left_down=left_down or snail.y>old_y
+    elseif snail.y<140 and snail.tilt==-2 then
+      right_up=right_up or snail.y<old_y
+      right_down=right_down or snail.y>old_y
+    end
+  end
+  assert(left_up and left_down and right_up and right_down)
+  local function pellet(x,y)
+    return {x=x,y=y,age=2,edible=0,radius=2,vx=0,vy=0,phase=0,speed=0}
+  end
+  t.food={pellet(star.x,t.bottom-5)}
+  t:step(t.time+.03,.03)
+  assert(#t.food==0 and t.eaten==1)
+  t.food={pellet(45,100)}
+  t:step(t.time+.03,.03)
+  assert(horse.target==nil)
+  t.food={pellet(horse.x+horse.facing*horse.species.mouth,horse.y+horse.species.mouth_y)}
+  t:step(t.time+.03,.03)
+  assert(#t.food==0 and t.eaten==2)
+  print("PASS neon snail corners and wall reversal, anchored starfish, seahorse hover and local feeding")
+end

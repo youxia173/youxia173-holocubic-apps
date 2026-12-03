@@ -76,10 +76,10 @@ end
 
 local crab_style = {color=0xF28A78, width=1}
 local function crab(index, now)
+  if neon then neon.crab(canvas,index,now);return end
   local phase = now * 0.68 + 2.5 * index
   local x = math.floor(160 + math.sin(phase * 0.29 + index) * 120)
   local y = tank.bottom - 5
-  if neon then neon.crab(canvas,x,tank.bottom,phase);return end
   local stride = math.floor(math.sin(phase * 5) * 2 + 0.5)
   local function line(x1,y1,x2,y2)
     lv_canvas_draw_line(canvas, x+x1, y+y1, x+x2, y+y2, crab_style.color, 255, 1)
