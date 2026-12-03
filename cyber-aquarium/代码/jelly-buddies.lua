@@ -13,36 +13,42 @@ local function enter(a,mode,now)
   a.mode,a.started=mode,now
 end
 
--- Local coordinates of the mesh center. Its downward-facing rim is four
--- pixels lower. Keep the rim level over the bell throughout the downstroke.
-local reach=38
-local function mesh(a,now)
+-- A rigid dip net pivots in the character's hand. All offsets are in
+-- pixels along the bamboo and along the outward normal of the hoop.
+M.hoopCenter=45
+M.pocketDepth=6
+local raised=1.42
+local function pole_angle(a,now)
   local t=now-a.started
-  local carryX,carryY=24+2*cos(a.stride),-27+sin(a.stride)
-  if a.mode=="windup" then
-    local lift=ease(t/(a.windup*.78))
-    return mix(carryX,reach,lift),mix(carryY,a.depth-24,lift),1-lift
-  elseif a.mode=="sweep" then
-    return reach,a.depth-24+32*ease(t/a.swing),0
-  elseif a.mode=="hold" then
-    return reach,a.contact-8*ease(t/.42)+9*ease((t-.88)/.40),0
-  elseif a.mode=="recover" then
-    local progress=ease(t/.38)
-    return mix(reach,carryX,progress),mix(a.finish,carryY,progress),progress
+  local carry=.89+.07*sin(a.stride)
+  if a.mode=="windup" then return mix(carry,raised,ease(t/(a.windup*.85))) end
+  if a.mode=="sweep" then return mix(raised,a.aim-.20,ease(t/a.swing)) end
+  if a.mode=="hold" then
+    return a.contact-.12*ease(t/.13)+.50*ease((t-.13)/.43)-.32*ease((t-.89)/.39)
   end
-  return carryX,carryY,1
+  if a.mode=="recover" then return mix(a.finish,carry,ease(t/.38)) end
+  return carry
 end
 
 function M.net(a,now)
-  local x,y,tilt=mesh(a,now)
-  local nx,ny=a.x+a.side*x,a.y+y
-  -- The grip follows a fixed length pole attached to the near edge of the rim.
-  local angle=math.asin(clamp((-y-4)/44,.1,.96))
-  local hx=nx-a.side*(9+28*cos(angle))
-  local hy=ny+4+28*sin(angle)
-  return nx,ny,hx,hy,tilt
+  local theta=pole_angle(a,now)
+  local c,s=cos(theta),sin(theta)
+  local ux,uy=a.side*c,-s
+  local vx,vy=a.side*s,c
+  local hx,hy=a.x+a.side*11+3*ux,a.y-2+3*uy
+  return hx+M.hoopCenter*ux-M.pocketDepth*vx,hy+M.hoopCenter*uy-M.pocketDepth*vy,
+    hx,hy,ux,uy,vx,vy,theta
 end
 
+local function target_offset(a,now,f)
+  local nx,ny,_,_,ux,uy,vx,vy,theta=M.net(a,now)
+  local dx,dy=nx-f.x,ny-f.y
+  return dx*vx+dy*vy,dx*ux+dy*uy,nx,ny,theta
+end
+
+local radius=M.hoopCenter+3
+local diagonal=math.sqrt(radius^2+M.pocketDepth^2)
+local pocket_angle=math.atan(M.pocketDepth/radius)
 local function release(a,now)
   local f=a.target
   if f then
@@ -68,7 +74,7 @@ function M.configure(tank,c)
       local home=i==1 and 215 or 86
       actors[#actors+1]=old or {name=name,home=home,x=home,y=bed(home)-17,
         side=i==1 and -1 or 1,mode="roam",started=tank.time,ready=tank.time+i*.55,
-        stride=i,vx=0,windup=i==1 and .32 or .52,swing=i==1 and .26 or .37}
+        stride=i,vx=0,windup=i==1 and .32 or .52,swing=i==1 and .40 or .52}
     end
   end
   tank.buddies=actors
@@ -145,35 +151,34 @@ function M.step(tank,now,dt)
       walk(a,x,22,dt)
     elseif a.mode=="approach" or a.mode=="windup" then
       local lead=a.swing*.68
+      local depth=a.y-2-f.y-f.vy*lead
+      local aim=math.asin(clamp(depth/diagonal,.15,.90))-pocket_angle
+      local reach=11+radius*cos(aim)-M.pocketDepth*sin(aim)
       local x=clamp(f.x+f.vx*lead-a.cast_side*reach,tank.left+19,tank.right-19)
       if a.mode=="approach" and abs(x-a.x)>9 then
         a.side=x>a.x and 1 or -1
       else a.side=a.cast_side end
       walk(a,x,a.name=="spongebob" and 70 or 50,dt)
       if a.mode=="approach" and abs(a.x-x)<4 then
-        a.depth=f.y+f.vy*lead-a.y
         enter(a,"windup",now)
       elseif a.mode=="windup" then
-        a.depth=f.y+f.vy*lead-a.y
+        a.aim=aim
         if now-a.started>=a.windup then
           enter(a,"sweep",now)
-          local nx,ny=M.net(a,now)
-          a.lastGap,a.lastDx=ny-f.y,nx-f.x
+          a.lastGap,a.lastDx=target_offset(a,now,f)
         end
       end
     elseif a.mode=="sweep" then
       walk(a,a.x,30,dt)
-      local nx,ny=M.net(a,now)
-      -- Rim crosses the lower half of the bell when the mesh center crosses
-      -- the jelly's center. Interpolate across the frame even at a slow tick.
-      local gap,dx=ny-f.y,nx-f.x
+      -- Test passage through the rotating opening in the pole's frame.
+      local gap,dx,nx,ny,theta=target_offset(a,now,f)
       local crossed=a.lastGap<0 and gap>=0
-      if crossed and abs(mix(a.lastDx,dx,-a.lastGap/(gap-a.lastGap)))<=8 then
-        a.contact=ny-a.y
+      if crossed and theta<.90 and abs(mix(a.lastDx,dx,-a.lastGap/(gap-a.lastGap)))<=8 then
+        a.contact=theta
         f.x,f.y,f.net_held=nx,ny,true
         enter(a,"hold",now)
       elseif now-a.started>=a.swing then
-        a.finish=ny-a.y
+        a.finish=theta
         release(a,now)
         a.ready=now+.45
         enter(a,"recover",now)
@@ -184,7 +189,7 @@ function M.step(tank,now,dt)
       walk(a,a.x,25,dt)
       f.x,f.y=M.net(a,now)
       if now-a.started>=1.28 then
-        a.finish=f.y-a.y
+        a.finish=pole_angle(a,now)
         release(a,now)
         enter(a,"recover",now)
       end

@@ -28,20 +28,23 @@ local function check(rate,sponge,patrick,regular)
     tank:step(tank.time+1/rate,1/rate)
     for _,a in ipairs(tank.buddies) do
       assert(math.abs(a.y+17-(222+1.5*math.sin(a.x*.062)+.7*math.sin(a.x*.14)))<.01)
-      local nx,ny,_,_,tilt=ai.net(a,tank.time)
+      local nx,ny,hx,hy,ux,uy,vx,vy,theta=ai.net(a,tank.time)
+      local rx,ry=nx+ai.pocketDepth*vx-hx,ny+ai.pocketDepth*vy-hy
+      assert(math.abs(rx*ux+ry*uy-ai.hoopCenter)<.001 and math.abs(rx*vx+ry*vy)<.001,
+        "rim must stay on the pole at a fixed distance from the hand")
+      assert(math.abs(hx-a.x)<=15 and math.abs(hy-a.y)<=6,"grip must stay within arm's reach")
       if a.mode=="sweep" then
         local prev=sweeps[a]
-        assert(tilt==0,"rim must face down during the strike")
         if prev then
-          assert(ny>=prev.y-.03,"strike must descend")
+          assert(theta<=prev.angle and ny>=prev.y-.15,"pole must rotate downwards")
         else
-          assert(ny+4<=a.target.y-15 and math.abs(nx-a.target.x)<17,
-            "raised rim must clear the target from above")
+          assert(ny<a.target.y-12,"raised net must clear the bell before the swing")
         end
-        sweeps[a]={x=nx,y=ny}
+        sweeps[a]={x=prev and prev.x or nx,y=ny,angle=theta}
       else
         if a.mode=="hold" and sweeps[a] then
-          assert(ny>sweeps[a].y and tilt==0,"contact must occur on the downstroke")
+          assert(ny>sweeps[a].y and vy>.6,"contact must occur from above")
+          assert((nx-sweeps[a].x)*a.side>14,"net must sweep forward in an arc")
         end
         sweeps[a]=nil
       end

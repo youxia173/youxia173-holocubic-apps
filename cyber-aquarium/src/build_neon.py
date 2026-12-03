@@ -431,18 +431,6 @@ def build_buddies():
             if pose == 0:
                 sheet.alpha_composite(art,(i*64+12,4))
     sheet.save(OUT/"buddies.png")
-    net = Tubes(25,19,"#53f1f5",outline=True)
-    net.oval(50,29,44,19,1.1)
-    net.curve(6,29,12,88,48,91,81,93,94,29,width=.8,ink="#53bebf")
-    for x in (30,50,70):
-        net.curve(x,47,x+6,72,50+(x-50)*.46,88,width=.52,ink="#4ca3ba")
-    net.curve(17,62,52,78,84,59,width=.55,ink="#55bdc6")
-    mesh=ImageOps.flip(net.image())
-    mesh.save(OUT/"jelly-net.png")
-    tile=Image.new("RGBA",(29,29))
-    tile.alpha_composite(mesh,(2,5))
-    for tilt in (-2,-1,1,2):
-        tile.rotate(tilt*23,Image.Resampling.BICUBIC).save(OUT/f"jelly-net-{tilt}.png")
     for i in range(4):
         bell=portrait("jelly",29,43,"#f660ff",2*i)
         bell.resize((15,21),Image.Resampling.LANCZOS).save(OUT/f"buddy-jelly{i}.png")

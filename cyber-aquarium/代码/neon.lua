@@ -134,6 +134,35 @@ function M.new(dir)
     lv_canvas_draw_img(canvas,math.floor(x)-17,math.floor(bed)-15,sprite("crab"..pose,34,19))
   end
   local function pixel(v) return math.floor(v+.5) end
+  -- Paths are in tool space. The pole starts behind the grip, with its
+  -- last bamboo joint lashed to the near edge of the hoop.
+  local bamboo={
+    {0xa56e36,2, {-4,0,34,0}},
+    {0xffd281,1, {-4,-.5,34,-.5}},
+    {0xb18548,2, {8,-1,8,1}}, {0xb18548,2, {19,-1,19,1}},
+    {0xffe5a3,2, {30,-1,31,1}}, {0xffe5a3,2, {33,-1,34,1}}
+  }
+  local mesh={
+    {0x62b8ce,1, {-11,0,-10,-5,-6,-11,-1,-16,2,-16,7,-10,10,-4,11,0}},
+    {0x468198,1, {-9,-5,-3,-2,3,-6,7,-9}},
+    {0x488fa5,1, {-6,-11,0,-7,7,-3,10,-4}},
+    {0x67b8bc,1, {-6,-2,-1,-6,4,-12}}, {0x539bac,1, {-3,-13,2,-10,6,-8}},
+    {0x7ad6da,1, {-8,-2,-4,-7,-1,-11,1,-15}},
+    {0x57d5df,1, {-11,0,-8,-2,-3,-3,3,-3,8,-2,11,0}},
+    {0xb6ffff,1, {-11,0,-8,2,-3,3,3,3,8,2,11,0}}
+  }
+  local function draw_paths(canvas,paths,x,y,ux,uy,vx,vy)
+    for _,path in ipairs(paths) do
+      local vertices=path[3]
+      path.screen=path.screen or {}
+      local screen=path.screen
+      for i=1,#vertices,2 do
+        local u,v=vertices[i],vertices[i+1]
+        screen[i],screen[i+1]=pixel(x+u*ux+v*vx),pixel(y+u*uy+v*vy)
+      end
+      line(canvas,screen,path[1],path[2])
+    end
+  end
   function renderer.buddies(canvas,tank,now)
     if not tank.buddy_jellies then return end
     for _,f in ipairs(tank.buddy_jellies) do
@@ -142,21 +171,17 @@ function M.new(dir)
     end
     for _,a in ipairs(tank.buddies) do
       local x,y=pixel(a.x),pixel(a.y)
-      local nx,ny,hx,hy,carryTilt=tank.buddy_ai.net(a,now)
-      nx,ny,hx,hy=pixel(nx),pixel(ny),pixel(hx),pixel(hy)
-      local tilt=pixel(carryTilt)*a.side
+      local _,_,hx,hy,ux,uy,vx,vy=tank.buddy_ai.net(a,now)
       local pose=tank.buddy_ai.pose(a,now)
       local side=a.side>0 and "-r" or "-l"
-      line(canvas,{hx,hy,nx-9*a.side,ny+4+tilt*a.side*2},0xe6b35d,1)
       lv_canvas_draw_img(canvas,x-20,y-20,sprite(a.name..side..pose,40,40))
-      local sponge=a.name=="spongebob"
+      local skin=a.name=="spongebob" and 0xffdb43 or 0xff90bc
       local elbow=pose==3 and 11 or (pose==4 and 16 or 13)
-      line(canvas,{x+elbow*a.side,y+(sponge and 3 or -5),hx,hy},sponge and 0xffdb43 or 0xff90bc,1)
-      if tilt==0 then
-        lv_canvas_draw_img(canvas,nx-12,ny-9,sprite("jelly-net",25,19))
-      else
-        lv_canvas_draw_img(canvas,nx-14,ny-14,sprite("jelly-net-"..tilt,29,29))
-      end
+      line(canvas,{x+elbow*a.side,y+(a.name=="spongebob" and 3 or -5),pixel(hx),pixel(hy)},skin,2)
+      draw_paths(canvas,bamboo,hx,hy,ux,uy,vx,vy)
+      local center=tank.buddy_ai.hoopCenter
+      draw_paths(canvas,mesh,hx+center*ux,hy+center*uy,ux,uy,vx,vy)
+      line(canvas,{pixel(hx-vx),pixel(hy-vy),pixel(hx+vx),pixel(hy+vy)},skin,2)
     end
   end
   function renderer.fish(canvas,f,now,x,y,scale)
