@@ -1,5 +1,5 @@
 """Rasterize original aquarium line art with baked light for the keyed RGB565 blitter."""
-from math import cos, exp, pi, sin
+from math import cos, pi, sin
 from pathlib import Path
 from random import Random
 
@@ -64,9 +64,7 @@ class Tubes:
         highlight = "#8293a8" if self.outline else "#b8bed0"
         image = ImageChops.screen(image, ImageOps.colorize(core, "black", highlight))
         image = image.resize((self.w, self.h), Image.Resampling.LANCZOS)
-        # Match the deep water beneath the halo before encoding antialiasing.
         alpha = image.convert("L").point(lambda v: 255 if v > 7 else 0)
-        image = ImageChops.screen(image, Image.new("RGB", image.size, "#070b19"))
         image.putalpha(alpha)
         return image
 
@@ -189,27 +187,12 @@ def crab(pose):
 
 
 def scenery():
-    # Bake glass, blurred room reflections, sand and small seabed ornaments once.
+    # Only the glass, sand grains and ornaments emit light.
     rng = Random(173)
-    scene = Image.new("RGB", (320,240))
-    for y in range(240):
-        for x in range(320):
-            center = max(0,1-((x-155)/175)**2)
-            light = center*exp(-((y-50)/112)**2)
-            reflection = (exp(-((y-118)/4)**2)*exp(-((x-60)/92)**2)
-                          + .68*exp(-((y-153)/8)**2)*exp(-((x-251)/68)**2))
-            pane = 5*exp(-((x-17)/3)**2) + 3*exp(-((x-298)/4)**2)
-            # Fine grain breaks up concentric colour bands after RGB565 quantization.
-            grain = rng.uniform(-2.8,2.8)
-            scene.putpixel((x,y),(int(6+4*light+pane+5*reflection+grain),
-                                  int(9+7*light+pane+11*reflection+grain*.6),
-                                  int(16+23*light+pane+15*reflection+grain)))
+    scene = Image.new("RGB", (320,240), "black")
     def bed(x):
         return 222 + 1.5*sin(x*.062) + .7*sin(x*.14)
     sand = ImageDraw.Draw(scene)
-    for x in range(7,313):
-        y = round(bed(x))
-        sand.line((x,y,x,233), fill="#180f13")
     for _ in range(560):
         x = rng.randrange(8,313)
         y = min(232,int(bed(x)+1+rng.expovariate(.4)))
@@ -232,6 +215,8 @@ def scenery():
         frame.line((2,y,317,y),fill=color)
     for x in (2,317):
         frame.line((x-1,3,x+1,3),fill="#e7e8f0")
+    # The keyed BMP encoder reserves nonzero words for opaque pixels.
+    scene.putalpha(scene.convert("L").point(lambda v: 255 if v >= 8 else 0))
     return scene
 
 
@@ -241,7 +226,7 @@ def plant_choices():
     root = OUT.parent
     plant = lua.execute((root/"neon.lua").read_text(encoding="utf-8-sig")).plant
     leaves = lua.execute((root/"plants.lua").read_text(encoding="utf-8-sig"))
-    sheet = Image.new("RGB", (64*4,48), "#091020")
+    sheet = Image.new("RGB", (64*4,48), "black")
     for i,(kind,height) in enumerate((("kelp",68),("pennywort",29),("feather",40),("coral",30))):
         frame = Image.new("RGBA",(64,height+8))
         pen = ImageDraw.Draw(frame)
@@ -259,7 +244,7 @@ def plant_choices():
 
 
 def build_creatures(kinds, sheet_name):
-    choices = Image.new("RGB", (len(kinds)*80,48), "#091020")
+    choices = Image.new("RGB", (len(kinds)*80,48), "black")
     for index,(kind,w,h,ink) in enumerate(kinds):
         poses=4 if kind=="jelly" else (3 if kind=="starfish" else 2)
         for pose in range(poses):

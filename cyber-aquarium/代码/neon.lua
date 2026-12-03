@@ -76,6 +76,8 @@ function M.new(dir)
     return cache[key]
   end
   function renderer.scene(canvas,tank)
+    -- Keyed glass and fish skip black pixels, so erase the previous poses first.
+    lv_canvas_fill_bg(canvas,0x000000,255)
     lv_canvas_draw_img(canvas,0,0,art("glass"))
     for i=0,51 do
       local x=7+i*6
