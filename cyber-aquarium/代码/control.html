@@ -85,6 +85,8 @@ details{margin-top:15px;border-top:1px solid var(--line);padding-top:12px}summar
 .line-fish code{display:grid;place-content:center;height:56px;white-space:pre;color:var(--accent);font:600 11px/1 "Courier New",monospace}
 #gardenGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .line-portrait{display:block;width:min(100%,64px);aspect-ratio:4/3;align-self:center;border-radius:7px;background:#203a47 url("line-choices.png") no-repeat;background-size:400% 100%}
+#gardenGrid .line-portrait{background-position-x:var(--line-x)}
+.neon #gardenGrid .line-portrait{background-color:#091020;background-image:url("neon-plants.png");background-size:300% 100%;background-position-x:var(--neon-x)}
 .line-fish .step{display:grid;grid-template-columns:minmax(0,1fr) 1.2em minmax(0,1fr);max-width:100px;gap:1px}
 .line-fish .step button{width:100%;max-width:36px;justify-self:center}.line-fish .step span{min-width:0}
 #blue_dart+code{color:#155a97}#pink_tetra+code{color:#97375d}
@@ -196,6 +198,10 @@ for (const [group, entries] of Object.entries(groups)) {
     card.setAttribute("role","group");card.setAttribute("aria-label",name);
     if(group.startsWith("chibi")){
       glyph.className="chibi-portrait";glyph.style.backgroundPositionX=(extra*100/7)+"%";
+    }else if(group==="garden"){
+      glyph.className="line-portrait";
+      glyph.style.setProperty("--line-x",(extra*100/3)+"%");
+      glyph.style.setProperty("--neon-x",((extra-1)*50)+"%");
     }else if(typeof extra==="number"){
       glyph.className="line-portrait";glyph.style.backgroundPositionX=(extra*100/3)+"%";
     }else glyph.textContent=extra;

@@ -4,11 +4,15 @@ local function line(canvas, points, color, width)
   lv_canvas_draw_line(canvas, points, #points//2, {color=color, width=width})
 end
 
-local function plant(canvas, p, bottom, sway)
+function M.plant(canvas, p, bottom, sway, draw_leaves)
+  if p.kind=="pennywort" then
+    draw_leaves(canvas,p.kind,p.x,bottom,p.height,sway,true)
+    return
+  end
   local pts, back = {}, {}
   local kelp = p.kind=="kelp"
-  local color = kelp and 0x56F6A8 or (p.kind=="pennywort" and 0xFF7FC1 or 0x62E6CE)
-  local halo = kelp and 0x20634C or (p.kind=="pennywort" and 0x633552 or 0x24554E)
+  local color = kelp and 0x56F6A8 or 0x62E6CE
+  local halo = kelp and 0x20634C or 0x24554E
   for step=0,10 do
     local t=step/10
     local x=p.x+sway*t+math.sin(t*7)*2.4*t
@@ -24,23 +28,19 @@ local function plant(canvas, p, bottom, sway)
     line(canvas,back,color,1)
     return
   end
-  local stride=p.kind=="feather" and 1 or 3
-  for i=3,9,stride do
+  for i=3,9 do
     local x,y=pts[2*i-1],pts[2*i]
     for side=-1,1,2 do
       local extent=(11-i)*.9+2
       local tx,ty=math.floor(x+extent*side),y-6
       line(canvas,{x,y,x+side*3,y-1,tx,ty},color,1)
-      if p.kind=="pennywort" then
-        lv_canvas_draw_arc(canvas,tx,ty,2,0,360,halo,255,2)
-        lv_canvas_draw_arc(canvas,tx,ty,1,0,360,0xFFC1E5,255,1)
-      end
     end
   end
 end
 
 function M.new(dir)
   local cache, water = {}, {}
+  local draw_leaves=dofile(dir.."/plants.lua")
   local renderer={}
   local function art(key)
     if not cache[key] then
@@ -63,7 +63,7 @@ function M.new(dir)
     for i,p in ipairs(tank.plants) do
       local tip=tank:plant_tip(p,i)
       local bed=222+1.5*math.sin(p.x*.062)+.7*math.sin(p.x*.14)
-      plant(canvas,p,math.floor(bed+.5),tip-p.x)
+      M.plant(canvas,p,math.floor(bed+.5),tip-p.x,draw_leaves)
     end
   end
   function renderer.crab(canvas,x,bottom,phase)

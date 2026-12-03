@@ -271,7 +271,7 @@ function Aquarium:configure(c)
         if c.style==4 then
           local inset=9+((i-1)//2)*24
           self.plants[i].x=i%2==1 and self.left+inset or self.right-inset
-          self.plants[i].height=kind=="kelp" and 55+(i*13)%31 or plant_height[kind]
+          self.plants[i].height=kind=="kelp" and 55+(i*13)%31 or (kind=="pennywort" and 29 or plant_height[kind])
         end
       end
     end

@@ -7,7 +7,7 @@ const nodes={}, timers=new Map();
 let nextTimer=0, hold, lastRequest, posts=0;
 let navigated=null;
 function element(tag=""){
-  return {tag,options:[],files:[],children:[],attrs:{},style:{},value:"",classList:{toggle(){}},
+  return {tag,options:[],files:[],children:[],attrs:{},style:{setProperty(k,v){this[k]=v}},value:"",classList:{toggle(){}},
     set id(id){nodes[id]=this;this.key=id},get id(){return this.key},get firstElementChild(){return this.children[0]},
     add(o){this.options.push(o)},append(...children){this.children.push(...children)},setAttribute(k,v){this.attrs[k]=v},
     dispatchEvent(event){if(event.bubbles && event.type==="change")nodes.controls.change({target:this})},
@@ -54,6 +54,8 @@ function flush(){
   assert.match(html,/<a href="\/main"[^>]+id="home"/);
   assert.doesNotMatch(html,/<button[^>]*type="submit"/i);
   assert.equal(nodes.espresso.hidden,true);
+  const gardenIcons=nodes.gardenGrid.children.map(card=>card.children[1]);
+  assert.deepEqual(gardenIcons.map(icon=>icon.style["--neon-x"]),["0%","50%","100%"]);
   const small=nodes.smallGrid.children[0],steppers=small.children[3].children;
   assert.equal(steppers[0].disabled,true);
   for(let i=0;i<10;i++)steppers[2].click();

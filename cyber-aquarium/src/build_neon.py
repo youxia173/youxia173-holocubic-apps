@@ -4,6 +4,7 @@ from pathlib import Path
 from random import Random
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
+from lupa.lua53 import LuaRuntime
 from build_espresso import bmp565
 
 OUT = Path(__file__).resolve().parents[1] / "代码" / "neon"
@@ -182,6 +183,29 @@ def scenery():
     return scene
 
 
+def plant_choices():
+    """Render picker cards through the Lua functions used by the live tank."""
+    lua = LuaRuntime()
+    root = OUT.parent
+    plant = lua.execute((root/"neon.lua").read_text(encoding="utf-8-sig")).plant
+    leaves = lua.execute((root/"plants.lua").read_text(encoding="utf-8-sig"))
+    sheet = Image.new("RGB", (64*3,48), "#091020")
+    for i,(kind,height) in enumerate((("kelp",68),("pennywort",29),("feather",40))):
+        frame = Image.new("RGBA",(64,height+8))
+        pen = ImageDraw.Draw(frame)
+        def line(canvas, coords, count, style):
+            points = [coords[j] for j in range(1,2*count+1)]
+            color = style.color
+            pen.line(points, fill=(color>>16,(color>>8)&255,color&255), width=style.width)
+        lua.globals().lv_canvas_draw_line = line
+        plant(0,lua.table_from(dict(x=32,kind=kind,height=height)),height+3,-2,leaves)
+        icon = frame.crop(frame.getbbox())
+        scale = min(56/icon.width,40/icon.height)
+        icon = icon.resize((round(icon.width*scale),round(icon.height*scale)),Image.Resampling.LANCZOS)
+        sheet.paste(icon,(64*i+(64-icon.width)//2,(48-icon.height)//2),icon)
+    sheet.save(OUT/"plants.png",optimize=True)
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     choices = Image.new("RGB", (8*80,48), "#091020")
@@ -195,6 +219,7 @@ if __name__ == "__main__":
                 icon.thumbnail((76,46), Image.Resampling.LANCZOS)
                 choices.paste(icon,(index*80+(80-icon.width)//2,(48-icon.height)//2),icon)
     choices.save(OUT/"choices.png")
+    plant_choices()
     bmp565(OUT/"glass.bmp",scenery())
     for pose in range(2):
         bmp565(OUT/f"crab{pose}.bmp",crab(pose))
