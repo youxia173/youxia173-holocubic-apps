@@ -286,6 +286,50 @@ local function stock_floor(tank,c)
     end
   end
 end
+-- The visible span is x=7..313, with a spring every six display pixels.
+local water_nodes=52
+local function new_water()
+  local w={height={},velocity={},line={},remainder=0}
+  for i=1,water_nodes do w.height[i],w.velocity[i]=0,0 end
+  return w
+end
+
+function Aquarium:disturb_surface(x,impulse)
+  local w=self.neon_water
+  if not w then return end
+  local center=clamp((x-7)/6+1,1,water_nodes)
+  for i=math.max(1,math.floor(center)-2),math.min(water_nodes,math.ceil(center)+2) do
+    local d=i-center
+    w.velocity[i]=clamp(w.velocity[i]+impulse*math.exp(-.72*d*d),-100,100)
+  end
+end
+
+local function step_water(tank,dt)
+  local w=tank.neon_water
+  local h,v=w.height,w.velocity
+  -- Fixed steps keep propagation and damping consistent at both frame rates.
+  w.remainder=w.remainder+math.min(dt,.16)
+  while w.remainder>=1/60 do
+    w.remainder=w.remainder-1/60
+    for i=1,water_nodes do
+      local curve=(h[i-1] or h[i])+(h[i+1] or h[i])-2*h[i]
+      v[i]=v[i]+(196*curve-8*h[i]-2.8*v[i])/60
+    end
+    for i=1,water_nodes do h[i]=h[i]+v[i]/60 end
+  end
+  local tilt=tank.flow_x*40
+  local level=math.max(tank.config.fishing==1 and tank.waterline or 26,abs(tilt)+9)
+  local swell=clamp(tank.wave+tank.slosh,-18,18)
+  for i=1,water_nodes do
+    local u=(i-1)/(water_nodes-1)
+    local a=u*tau
+    local t=tank.time
+    local drift=1.45*sin(2*a-1.8*t)+.8*sin(3*a+1.25*t)
+    local rocking=swell*sin(a+3*t)*4*u*(1-u)
+    w.line[i]=math.max(8,level-(2*u-1)*tilt+drift+rocking+clamp(h[i],-8,8))
+  end
+end
+
 function Aquarium:configure(c)
   assert(Aquarium.valid(c))
   Aquarium.apply_presets(c)
@@ -334,6 +378,10 @@ function Aquarium:configure(c)
   self.appetite = appetites[c.hunger]
   if self.angling then self.angling:configure(self,self.config,c) end
   self.config = c
+  if c.style==4 then
+    self.neon_water=self.neon_water or new_water()
+    step_water(self,0)
+  else self.neon_water=nil end
 end
 
 function Aquarium.new(config,reef)
@@ -376,14 +424,19 @@ local function update_orientation(tank, dt, elapsed)
 end
 
 function Aquarium:surface(x)
+  if self.neon_water then
+    local at=clamp((x-7)/6,0,water_nodes-1)
+    local i=math.min(math.floor(at)+1,water_nodes-1)
+    local line=self.neon_water.line
+    return line[i]+(line[i+1]-line[i])*(at-i+1)
+  end
   local fraction = (x - self.left) / (self.right - self.left)
   if Aquarium.uses_reef(self.config.style) then
     local level=self.config.fishing==1 and 58 or 17
     return level-(fraction*2-1)*self.flow_x*11+sin(fraction*tau-self.time*2.8)*1.5
   end
   local tilt = self.flow_x * 40
-  local rest_level=self.config.style==4 and self.config.fishing~=1 and 26 or self.waterline
-  local level = math.max(rest_level, abs(tilt) + 7)
+  local level = math.max(self.waterline, abs(tilt) + 7)
   local envelope = 2 * math.min(fraction, 1 - fraction)
   local motion = clamp(self.wave + self.slosh, -22, 22)
   local ripple = sin(fraction * tau * 2 - self.time * 2.8) * 1.5
@@ -634,6 +687,7 @@ local function update_neon_bubbles(tank,now,dt)
       local surface=tank:surface(b.x)
       if b.y-b.r<=surface then
         b.stage=b.r<1.75 and "fade" or "cap"
+        if b.stage=="cap" then tank:disturb_surface(b.x,-8*b.r) end
         b.age=0
         b.hold=.16+.10*b.r
         b.y=surface+b.r
@@ -643,7 +697,10 @@ local function update_neon_bubbles(tank,now,dt)
       local surface=tank:surface(b.x)
       if b.stage=="cap" then
         b.y=surface+b.r*(.25+.75*math.exp(-b.age*18))
-        if b.age>=b.hold then b.stage,b.age,b.y="ripple",0,surface+1 end
+        if b.age>=b.hold then
+          b.stage,b.age,b.y="ripple",0,surface+1
+          tank:disturb_surface(b.x,12*b.r)
+        end
       elseif b.stage=="fade" then
         b.y=surface+b.r*(1-b.age/.20)
         if b.age>=.20 then table.remove(all,i) end
@@ -875,6 +932,7 @@ function Aquarium:step(now, dt, elapsed)
   self.flow_y = smooth(self.flow_y, self.target_y, 4, dt)
   self.wave = smooth(self.wave, 7 * self.flow_y + 12 * change_x, 4, dt)
   self.slosh = smooth(self.slosh, 0, 0.95, dt)
+  if self.neon_water then step_water(self,dt) end
   advance_pours(self, now)
   if now >= self.next_feed then self:feed(now, "auto") end
 
@@ -887,6 +945,7 @@ function Aquarium:step(now, dt, elapsed)
       local progress = clamp((now-pellet.released_at)/pellet.flight,0,1)
       if progress >= 1 or entry <= pellet.launch_y then
         pellet.y, pellet.vy, pellet.airborne = entry, pellet.speed+12, false
+        self:disturb_surface(pellet.x,11*pellet.radius)
       else
         pellet.y = pellet.launch_y+(entry-pellet.launch_y)*progress*(0.6+0.4*progress)
       end

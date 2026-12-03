@@ -64,7 +64,8 @@ function M.plant(canvas, p, bottom, sway, draw_leaves)
 end
 
 function M.new(dir)
-  local cache, water = {}, {}
+  local cache = {}
+  local draw_water=dofile(dir.."/neon-water.lua")()
   local image_dir=dir:gsub("^/sd/","S:/").."/neon/"
   local glass
   local lamp_calm=1
@@ -116,14 +117,7 @@ function M.new(dir)
       glass={handle=handle}
     end
     lv_canvas_draw_img(canvas,0,0,glass)
-    for i=0,51 do
-      local x=7+i*6
-      water[2*i+1]=x
-      water[2*i+2]=math.floor(tank:surface(x)+.5)
-    end
-    line(canvas,water,0x142341,5)
-    line(canvas,water,0x294F8B,3)
-    line(canvas,water,0x91BCFF,1)
+    draw_water(canvas,tank.neon_water.line)
     for i,p in ipairs(tank.plants) do
       local tip=tank:plant_tip(p,i)
       local bed=222+1.5*math.sin(p.x*.062)+.7*math.sin(p.x*.14)

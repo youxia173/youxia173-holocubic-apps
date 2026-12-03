@@ -107,6 +107,7 @@ function Fishing:press(tank,now)
     self.line_length=math.random(75,155)
     self.x,self.y=self.cast_from_x+6*math.sin(self.swing),self.cast_from_y+6*math.cos(self.swing)
     self.phase,self.started="cast",now
+    self.bait_wet=false
   elseif (self.phase=="hooked" or self.phase=="empty") and self.fish and now>=self.bitten and now<=self.deadline then
     self.tip_from_x,self.tip_from_y,self.bend_from=self:tip(tank,now)
     self.from_x,self.from_y=self:position(self.fish,now)
@@ -175,6 +176,10 @@ function Fishing:advance(tank,now,dt)
     length=mix(6,length,ease(t))
     self.x=tip_x+9*math.sin(math.pi*t)+dx*length
     self.y=tip_y+dy*length
+    if tank.neon_water and not self.bait_wet and self.y>=tank:surface(self.x) then
+      self.bait_wet=true
+      tank:disturb_surface(self.x,38)
+    end
     if t==1 then self.phase,self.visit="wait",now+tier.first_wait+tier.wait*math.random(7,17)/10 end
   elseif phase=="wait" or phase=="hooked" or phase=="empty" then
     local tug=self:tug(now)
@@ -212,6 +217,7 @@ function Fishing:advance(tank,now,dt)
     end
     if not self.splash_at and self.air_y<=self.exit_y then
       self.splash_at,self.splash_x,self.splash_y=now,self.air_x,self.exit_y
+      if tank.neon_water then tank:disturb_surface(self.air_x,-48) end
     end
   end
 end

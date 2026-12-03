@@ -574,6 +574,23 @@ do
   end
 end
 
+-- A local disturbance travels to nearby nodes and decays at both target rates.
+do
+  local c=config({style=4,bubbles=0,interval=0})
+  local function sample(hz)
+    local t=aquarium.new(c)
+    t:disturb_surface(157,50)
+    for i=1,hz/2 do t:step(i/hz,1/hz) end
+    local w=t.neon_water.height
+    assert(math.abs(w[30])>.05 and math.abs(w[1])<.001)
+    local displaced=w[30]
+    for i=1,5*hz do t:step(.5+i/hz,1/hz) end
+    for _,h in ipairs(w) do assert(math.abs(h)<.05) end
+    return displaced
+  end
+  assert(math.abs(sample(30)-sample(60))<.001)
+end
+
 -- A pair of touching surface caps forms one bigger cap, then a finite ripple.
 -- A tiny bubble reaching the same surface fades without a splash.
 for _,hz in ipairs({30,60}) do
