@@ -203,6 +203,7 @@ end
 
 -- Keep existing fish (and their motion) when the Web UI changes another setting.
 local schooling={blue_dart=true,pink_tetra=true,minnow=true,tetra=true}
+local agility={large=0,plume=.28,x_tail=.52,blue_dart=1,pink_tetra=.9,minnow=.82,tetra=.86}
 local function stock_lines(self,c)
   local retained, used, counts = {}, {}, {}
   for _, f in ipairs(self.fish) do
@@ -519,6 +520,9 @@ local function choose_courses(tank, now)
       fish.direction = math.random(2) == 1 and -1 or 1
     end
     local margin = fish.species.half_width + 1
+    if tank.config.style==4 and agility[fish.id] then
+      margin=margin+math.abs(fish.vx)*.48
+    end
     if fish.x <= tank.left + margin then
       fish.direction = 1
     elseif fish.x >= tank.right - margin then
@@ -785,6 +789,20 @@ local function neon_velocity(tank,f,now,vx,vy)
   return (f.school_vx or vx)*(1+.14*sin(now*2+phase)),vy
 end
 
+-- Portable equivalent of src/swim.c for desktop previews and older firmware.
+local function swim_fallback(vx,vy,face,cycle,gx,gy,cruise,agile,arc,dt)
+  local dir=gx>2 and 1 or (gx< -2 and -1 or face)
+  local yaw=dt*(2.7+3.3*agile)
+  face=face+clamp(dir-face,-yaw,yaw)
+  local broadside=face*face
+  local speed=clamp(abs(vx)/cruise,0,2)
+  local effort=clamp(abs(gx-vx)/cruise,0,1)
+  cycle=(cycle+dt*(.42+.54*agile+speed*(.55+.65*agile)+effort))%1
+  local thrust=clamp(1-abs(4*cycle-1),0,1)
+  local drive=gx*(.90+.40*thrust)*(.55+.45*broadside)
+  return smooth(vx,drive,2.7+2.2*agile,dt),smooth(vy,gy+arc*(1-broadside),3.8,dt),face,cycle
+end
+
 function Aquarium:step(now, dt, elapsed)
   self.time = now
   if self.angling and self.angling.has_absences then self.angling:restock(self,now) end
@@ -842,12 +860,24 @@ function Aquarium:step(now, dt, elapsed)
       vx = pursuit*clamp((aim_x - fish.x)*3.2, -62, 62) + self.flow_x*5
       vy = pursuit*clamp((pellet.y - (kind.mouth_y or 0) - fish.y)*2.9, -52, 52) + self.flow_y*5
     end
-    fish.vx = smooth(fish.vx, vx, 5.5, dt)
-    fish.vy = smooth(fish.vy, vy, 4, dt)
-    local last_facing=fish.facing
-    if pellet then fish.facing = fish.bite_side
-    elseif abs(fish.vx) > (fish.id=="seahorse" and 8 or 2) then fish.facing = fish.vx > 0 and 1 or -1 end
-    if self.config.style==4 and fish.facing~=last_facing then fish.turned_at=now end
+    if self.config.style==4 and agility[fish.id] then
+      local advance=self.swim_advance or swim_fallback
+      local arc=fish.y<(self.bottom+self:surface(fish.x))/2 and 18 or -18
+      fish.vx,fish.vy,fish.face,fish.stroke=advance(fish.vx,fish.vy,fish.face or fish.facing,
+        fish.stroke or fish.phase%1,vx,vy,math.max(1,fish.cruise_speed),agility[fish.id],arc,dt)
+      fish.facing=fish.face>=0 and 1 or -1
+      -- Close to a pellet the mouth can still have to point opposite the
+      -- approach velocity. Ease into that pose before making contact.
+      if pellet and abs(vx)<5 then
+        fish.face=smooth(fish.face,fish.bite_side,8,dt)
+        fish.facing=fish.face>=0 and 1 or -1
+      end
+    else
+      fish.vx = smooth(fish.vx, vx, 5.5, dt)
+      fish.vy = smooth(fish.vy, vy, 4, dt)
+      if pellet then fish.facing = fish.bite_side
+      elseif abs(fish.vx) > (fish.id=="seahorse" and 8 or 2) then fish.facing = fish.vx > 0 and 1 or -1 end
+    end
     if fish.entering then
       local side=fish.entering
       fish.direction,fish.facing,fish.vx=side,side,side*math.max(32,fish.cruise_speed)

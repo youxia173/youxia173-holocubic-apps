@@ -128,12 +128,23 @@ function M.new(dir)
     end
     local key=f.id..(f.facing>0 and "-r" or "-l")..pose
     local w,h=f.species.half_width,f.species.half_height
+    if f.stroke then
+      local side=f.face>=0 and "-r" or "-l"
+      local view=math.abs(f.face)
+      if view<.23 then
+        key=f.id.."-edge"
+        w=math.max(10,math.floor(w/2))/2
+      elseif view<.80 then
+        local bank=view<.54 and 2 or 1
+        key=f.id..side.."-bank"..bank
+        w=math.floor(2*w*(bank==2 and .50 or .78)+.5)/2
+      else
+        key=f.id..side..(math.floor(f.stroke*6+.5)%6)
+      end
+    end
     if f.id=="snail" and f.tilt and f.tilt~=0 then
       key=key.."-t"..f.tilt
       w,h=18,18
-    elseif f.turned_at and now-f.turned_at<.12 and f.id~="seahorse" and f.id~="jelly" then
-      key=f.id.."-edge"
-      w=math.max(10,math.floor(w/2))/2
     end
     local src=sprite(key,2*w,2*h)
     local options=scale and {zoom=math.floor(256*scale+.5),pivot={x=math.floor(w),y=math.floor(h)},antialias=true}

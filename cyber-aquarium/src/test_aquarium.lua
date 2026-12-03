@@ -509,6 +509,7 @@ do
       local side=f.id=="blue_dart" and 1 or -1
       f.x,f.y,f.depth=160-side*20,120,120
       f.direction,f.facing,f.speed,f.vx,f.vy=side,side,24,24*side,0
+      f.cruise_speed=24
       f.phase,f.next_course=0,100
     end
     return t
@@ -526,6 +527,28 @@ do
     nearest=math.min(nearest,math.abs(a.x-b.x))
   end
   assert(nearest<1 and pair.fish[1].x>pair.fish[2].x)
+end
+
+-- A cruising fish should sweep through both oblique views and the front view.
+-- Its trajectory starts bending before its outline reaches the glass.
+do
+  local t=aquarium.new(config({style=4,large=1,interval=0}))
+  local f=t.fish[1]
+  assert(f.id=="large")
+  f.x,f.y,f.depth=t.right-f.species.half_width-9,100,100
+  f.vx,f.vy,f.facing,f.direction,f.phase=24,0,1,1,0
+  f.next_course=100
+  local right_bank,front,left_bank=false,false,false
+  for i=1,60 do
+    local previous=f.face or f.facing
+    t:step(i/30,1/30)
+    assert(math.abs(f.face-previous)<.11 and f.stroke>=0 and f.stroke<1)
+    right_bank=right_bank or (f.face>.3 and f.face<.75)
+    front=front or (right_bank and math.abs(f.face)<.2)
+    left_bank=left_bank or (front and f.face<-.3 and f.face>-.75)
+    assert(f.x<t.right-f.species.half_width)
+  end
+  assert(left_bank and f.face<-.9 and f.vx<0)
 end
 
 do

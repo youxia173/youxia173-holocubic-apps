@@ -23,14 +23,22 @@ REEF_LIFE = [
 
 class Tubes:
     """Coordinates run from 0 to 100 on each axis of a portrait."""
-    def __init__(self, w, h, ink, *, outline=False):
+    def __init__(self, w, h, ink, *, outline=False, stroke=None):
         self.w, self.h, self.ink = w, h, ink
         self.outline = outline
+        self.stroke = stroke
         self.mask = Image.new("L", (w*S, h*S))
         self.fill = Image.new("L", self.mask.size)
         self.pen = ImageDraw.Draw(self.mask)
 
     def line(self, points, width=1, body=False):
+        if self.stroke is not None:
+            # A wave starts behind the gills and widens towards the tail.
+            # Keep the eyes, mouth and belly registration steady across poses.
+            def bend(x, y):
+                tail = max(0, (72-x)/72)
+                return x, y + 11*tail*tail*sin(self.stroke-2.6*tail)
+            points = [bend(x,y) for x,y in points]
         pts = [(round(x/100*(self.w-1)*S), round(y/100*(self.h-1)*S)) for x, y in points]
         if body and not self.outline:
             ImageDraw.Draw(self.fill).polygon(pts, fill=42)
@@ -79,9 +87,11 @@ class Tubes:
 
 
 def portrait(kind, w, h, ink, pose):
-    tube = Tubes(w, h, ink, outline=kind not in ("snail","starfish"))
+    swimming = kind not in ("snail","starfish","jelly","seahorse")
+    stroke = 2*pi*pose/6 if swimming else None
+    tube = Tubes(w, h, ink, outline=kind not in ("snail","starfish"), stroke=stroke)
     q, o = tube.curve, tube.oval
-    swing = pose*7
+    swing = 4+5*sin(stroke) if swimming else pose*7
     if kind == "large":
         q(22,61, 33,45,48,43, 83,28,90,54, 93,59,91,65, 84,70,77,68,
           82,76,93,70, 88,88,63,88, 41,91,22,70, 21,65,22,61, body=True)
@@ -255,11 +265,15 @@ def plant_choices():
 def build_creatures(kinds, sheet_name):
     choices = Image.new("RGBA", (len(kinds)*80,48))
     for index,(kind,w,h,ink) in enumerate(kinds):
-        poses=4 if kind=="jelly" else (3 if kind=="starfish" else 2)
+        poses=6 if kinds is KINDS and kind!="jelly" else {"jelly":4,"starfish":3}.get(kind,2)
         for pose in range(poses):
             image = portrait(kind,w,h,ink,pose)
             for side,art in (("r",image),("l",ImageOps.mirror(image))):
                 art.save(OUT/f"{kind}-{side}{pose}.png")
+                if poses==6 and pose==0:
+                    for bank,ratio in enumerate((.78,.50),1):
+                        art.resize((int(w*ratio+.5),h),Image.Resampling.LANCZOS).save(
+                            OUT/f"{kind}-{side}-bank{bank}.png")
                 if kind=="snail":
                     # Precompute curved-corner and wall poses for the native keyed blitter.
                     tile=Image.new("RGBA",(36,36))

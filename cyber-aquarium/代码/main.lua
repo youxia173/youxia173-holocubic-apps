@@ -10,6 +10,17 @@ local function get_reef()
 end
 local neon
 local tank = Aquarium.new(web.config,Aquarium.uses_reef(web.config.style) and get_reef() or nil)
+local swim_checked=false
+local function open_neon()
+  if not swim_checked then
+    swim_checked=true
+    local ok,mod=pcall(require,directory.."/modules/swim.so")
+    if ok and type(mod)=="table" and type(mod.advance)=="function" then
+      tank.swim_advance=mod.advance
+    end
+  end
+  return dofile(directory.."/neon.lua").new(directory)
+end
 tank.angling=dofile(directory.."/fishing.lua").new()
 local function frame_period()
   return tank.config.style==3 and 40 or 33
@@ -183,7 +194,7 @@ local function draw_line_catch()
 end
 
 local function render(first)
-  if tank.config.style==4 and not neon then neon=dofile(directory.."/neon.lua").new(directory)
+  if tank.config.style==4 and not neon then neon=open_neon()
   elseif tank.config.style~=4 and neon then neon.close();neon=nil end
   local now = tank.time
   if reef and reef.discard then reef:release_unused() end
@@ -298,7 +309,7 @@ local function tick()
   end
   local elapsed = ((now_ms - last_ms) & 0x7fffffff) / 1000
   local dt = math.min(elapsed, 0.16)
-  if tank.config.style==4 and not neon then neon=dofile(directory.."/neon.lua").new(directory)
+  if tank.config.style==4 and not neon then neon=open_neon()
   elseif tank.config.style~=4 and neon then neon.close();neon=nil end
   local now = tank.time + elapsed
   local pad=controller and controller.state and controller.state("ble-main")
