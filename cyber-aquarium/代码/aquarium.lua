@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 local Aquarium = {}
 Aquarium.__index = Aquarium
+function Aquarium.uses_reef(style) return style==2 or style==3 end
 
 Aquarium.left, Aquarium.right = 14, 306
 Aquarium.top, Aquarium.bottom = 10, 224
@@ -118,7 +119,7 @@ Aquarium.apply_presets(Aquarium.defaults)
 local line_group_limit=10
 local limits = {
   fishing=1,difficulty=3,
-  style=3, reef_bg=8, reef_density=3, reef_air=3, reef_light=2, fish_image=16777215, bg_image=16777215,
+  style=4, reef_bg=8, reef_density=3, reef_air=3, reef_light=2, fish_image=16777215, bg_image=16777215,
   reef_slot1=15, reef_slot2=15, reef_slot3=15, reef_slot4=15, reef_slot5=15,
   plants=6, plant_style=4, kelp=6, pennywort=6, feather=6, bubbles=12, crabs=2, sound=3, portion=3, hunger=3
 }
@@ -239,7 +240,7 @@ function Aquarium:configure(c)
     self.bubbles,self.food,self.pours={},{},{}
     self.next_bubble=self.time
   end
-  if c.style~=1 then self.reef:stock(self,c) else stock_lines(self,c) end
+  if Aquarium.uses_reef(c.style) then self.reef:stock(self,c) else stock_lines(self,c) end
   self.stock,self.fish=self.fish,{}
   for _,f in ipairs(self.stock) do
     if not f.respawn_at then self.fish[#self.fish+1]=f end
@@ -261,7 +262,7 @@ function Aquarium:configure(c)
       end
     end
   end
-  local bubble_limit=c.style~=1 and c.reef_air*8 or c.bubbles
+  local bubble_limit=Aquarium.uses_reef(c.style) and c.reef_air*8 or c.bubbles
   while #self.bubbles > bubble_limit do table.remove(self.bubbles) end
   self.appetite = appetites[c.hunger]
   if self.angling then self.angling:configure(self,self.config,c) end
@@ -309,7 +310,7 @@ end
 
 function Aquarium:surface(x)
   local fraction = (x - self.left) / (self.right - self.left)
-  if self.config.style~=1 then
+  if Aquarium.uses_reef(self.config.style) then
     local level=self.config.fishing==1 and 58 or 17
     return level-(fraction*2-1)*self.flow_x*11+sin(fraction*tau-self.time*2.8)*1.5
   end
@@ -658,7 +659,7 @@ function Aquarium:step(now, dt, elapsed)
     end
     if not fish.entering then bite_near_mouth(self,fish,now) end
   end
-  if self.config.style~=1 then
+  if Aquarium.uses_reef(self.config.style) then
     self.reef:animate(self,dt)
     self.reef:bubbles(self,now,dt)
   else update_bubbles(self,now,dt) end

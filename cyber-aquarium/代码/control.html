@@ -94,14 +94,23 @@ details{margin-top:15px;border-top:1px solid var(--line);padding-top:12px}summar
 .step span{min-width:1.5em;text-align:center;font-variant-numeric:tabular-nums}
 @media(max-width:740px){main{max-width:580px;padding-top:20px}.layout{grid-template-columns:1fr}.column{gap:12px}header{margin-bottom:16px}}
 @media(max-width:420px){#appearance{flex-wrap:wrap}fieldset{padding:14px}.choices{grid-template-columns:repeat(3,minmax(0,1fr))}.slot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.slot{padding:6px 8px}.segment button{padding:7px 9px}#appearance{padding:11px 12px;gap:5px}#appearance h2{font-size:.95rem}.home{padding:7px 10px}.line-fish{padding:6px 2px}.line-fish code{font-size:clamp(7px,1.9vw,9px);height:46px}.line-fish strong{font-size:.74rem}.line-fish .step button{padding:0}.line-fish .step{font-size:.83rem}}
+.neon .neon-fish{display:block;width:64px;height:38px;align-self:center;background:#061021 url(neon-choices.png) var(--sprite-x) center / 800% 100% no-repeat!important;color:transparent;font-size:0}
+.neon-0{--sprite-x:0.0%}
+.neon-1{--sprite-x:14.285714285714286%}
+.neon-2{--sprite-x:28.571428571428573%}
+.neon-3{--sprite-x:42.857142857142854%}
+.neon-4{--sprite-x:57.142857142857146%}
+.neon-5{--sprite-x:71.42857142857143%}
+.neon-6{--sprite-x:85.71428571428571%}
+.neon-7{--sprite-x:100.0%}
 </style>
 </head>
 <body><main>
 <header><div><h1>赛博鱼缸</h1><div class="telemetry"><p id="live">正在连接鱼缸…</p><output role="status" id="notice"></output></div></div><a href="/main" class="home" id="home"><span aria-hidden="true">←</span> 返回主页</a></header>
 <form id="controls">
-<fieldset disabled id="appearance"><legend>显示风格</legend><h2 aria-hidden="true">显示风格</h2><input id="style" type="hidden"><div class="segment" role="group" aria-label="显示风格"><button type="button" id="lineStyle" aria-pressed="false">线条鱼缸</button><button type="button" id="reefStyle" aria-pressed="false">写实水族箱</button><button type="button" id="chibiStyle" aria-pressed="false">Q 版鱼缸</button></div></fieldset>
+<fieldset disabled id="appearance"><legend>显示风格</legend><h2 aria-hidden="true">显示风格</h2><input id="style" type="hidden"><div class="segment" role="group" aria-label="显示风格"><button type="button" id="lineStyle" aria-pressed="false">线条鱼缸</button><button type="button" id="reefStyle" aria-pressed="false">写实水族箱</button><button type="button" id="chibiStyle" aria-pressed="false">Q 版鱼缸</button><button type="button" id="neonStyle" aria-pressed="false">霓虹鱼缸</button></div></fieldset>
 <fieldset disabled id="play"><legend>互动模式</legend><div class="play-options"><h2 aria-hidden="true">互动模式</h2>
-<input type="hidden" id="fishing"><div class="segment" role="group" aria-label="互动模式"><button type="button" id="watchMode" aria-pressed="true">观赏</button><button type="button" id="fishMode" aria-pressed="false">钓鱼</button></div>
+<button type="button" id="feedNow">投喂一次</button><input type="hidden" id="fishing"><div class="segment" role="group" aria-label="互动模式"><button type="button" id="watchMode" aria-pressed="true">观赏</button><button type="button" id="fishMode" aria-pressed="false">钓鱼</button></div>
 <label id="difficultyRow" hidden>难度<select id="difficulty"><option value="3">简单 · 1.5 秒</option><option value="2">中等 · 1 秒</option><option value="1">困难 · 0.56 秒</option></select></label></div>
 <p class="muted" id="rodHelp">设备向后倾斜超过 35°，持续超过 2.5 秒可切换模式。</p></fieldset>
 <div class="layout"><div class="column">
@@ -159,6 +168,14 @@ function chooseField(key,value){
   input.value=String(value);
   input.dispatchEvent(new Event("change",{bubbles:true}));
 }
+byId("feedNow").addEventListener("click",async()=>{
+  try {
+    const r=await fetch("feed",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token})});
+    if (!r.ok) throw Error();
+    notice((await r.json()).fed?"饲料已撒入鱼缸":"请稍等片刻再投喂");
+  } catch {notice("投喂失败，请刷新后重试");}
+});
+byId("neonStyle").addEventListener("click",()=>chooseField("style",4));
 byId("lineStyle").addEventListener("click",()=>chooseField("style",1));
 byId("reefStyle").addEventListener("click",()=>chooseField("style",2));
 byId("chibiStyle").addEventListener("click",()=>chooseField("style",3));
@@ -182,6 +199,11 @@ for (const [group, entries] of Object.entries(groups)) {
     }else if(typeof extra==="number"){
       glyph.className="line-portrait";glyph.style.backgroundPositionX=(extra*100/3)+"%";
     }else glyph.textContent=extra;
+    if(group==="small" || group==="big"){
+      const index=["blue_dart","pink_tetra","minnow","tetra","plume","x_tail","large","jelly"].indexOf(id);
+      glyph.className+=" neon-fish neon-"+index;
+
+    }
     glyph.setAttribute("aria-hidden","true");
     label.textContent=name;
     const step=document.createElement("div"),count=document.createElement("span");
@@ -207,6 +229,10 @@ function updateLimits() {
       view.card.classList.toggle("active",n>0);
     }
   }
+  const neon=byId("style").value==="4";
+  document.body.classList.toggle("neon",neon);
+  byId("neonStyle").setAttribute("aria-pressed",String(neon));
+  byId("feedNow").disabled=byId("fishing").value==="1";
   byId("lineStyle").setAttribute("aria-pressed",String(byId("style").value==="1"));
   byId("reefStyle").setAttribute("aria-pressed",String(byId("style").value==="2"));
   byId("chibiStyle").setAttribute("aria-pressed",String(byId("style").value==="3"));
@@ -223,7 +249,7 @@ let revision,token,busy=false,saveTimer=0,retryMs=1500,pollEpoch=0;
 let returnHome=false;
 const pending=new Map(), uploads={bg_image:null,fish_image:null};
 const micLabels={off:"声控已关",busy:"麦克风忙，稍后重试",unavailable:"麦克风不可用",listening:"监听中"};
-const feedLabels={shake:"摇晃",sound:"声音",auto:"定时"};
+const feedLabels={manual:"手动",shake:"摇晃",sound:"声音",auto:"定时"};
 const notice=text=>{byId("notice").textContent=text};
 function hasEdits(){return pending.size>0 || !!uploads.bg_image || !!uploads.fish_image}
 byId("home").addEventListener("click",e=>{
