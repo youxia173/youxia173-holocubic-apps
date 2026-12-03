@@ -1,0 +1,37 @@
+B1 Blue Dart and B2 Pink Tetra use the short printable fish strings in
+POWER-PILL/ASCII-Aquarium v2.39, fishSpecies[]. The Lua animation uses the
+character spacing and the vertical wave shown in the selection preview.
+https://github.com/POWER-PILL/ASCII-Aquarium/blob/ea7d01b33e04c1af5149996f84414aa44f9c0e38/ASCII_Aquarium_CYD/ASCII_Aquarium_CYD_2.39.ino#L1212-L1225
+
+The line jellyfish adapts the domed bell and swaying tentacles of
+drawJellyfish() in POWER-PILL/ASCII-Aquarium v2.39. The gradient and
+sixteen swim poses are drawn for this port by src/build_line_art.py.
+https://github.com/POWER-PILL/ASCII-Aquarium/blob/ea7d01b33e04c1af5149996f84414aa44f9c0e38/ASCII_Aquarium_CYD/ASCII_Aquarium_CYD_2.39.ino#L5118-L5146
+
+A4 is adapted from the add_old_fish() sprites in Asciiquarium.
+https://github.com/cmatsuoka/asciiquarium
+Copyright (C) 2003 Kirk Baucom. The upstream credits Joan Stark for most
+ASCII art and Claudio Matsuoka for additions to the species collection.
+Upstream license: GPL-2.0-or-later. The adapted glyphs are distributed
+here under GPL-3.0, as permitted by that license.
+
+B4 uses the three rows, tail characters and bitmap glyphs of the second
+kFishStyles entry in orange-sy/holocubic-s3-flash (GPL-3.0).
+https://github.com/orange-sy/holocubic-s3-flash/blob/a2e7272d7557a2aea41955b155e3c3ed73546a03/source/AIO_Firmware_PIO/src/app/aquarium/aquarium.cpp
+Both compact fish fonts can be rebuilt with src/build_xtail_font.py.
+See LICENSE for the GPL-3.0 terms.
+
+Realistic mode uses aquascapes and fish artwork based on Aquarium_Espresso,
+Copyright (c) 2026 mochimochi-man. Adapted as keyed RGB565 swim frames.
+https://github.com/mochimochi-man/Aquarium_Espresso/tree/c2b3db372b70cb93794ef79084bbada369265553
+See espresso/LICENSE.txt for the MIT license and src/build_espresso.py to rebuild.
+In 0.3.2 the tropical fish atlas was retouched with OpenAI ImageGen using the
+Espresso species sheet as reference. The eight swim and two turn poses are
+resampled from src/espresso-fish-atlas.png for transparent-keyed RGB565 drawing.
+
+Chibi mode uses original pixel-art character turnarounds and transparent plants in
+src/chibi-art. Its species-specific swimming cycles and directional sprites
+are baked for the HoloCubic panel by src/build_chibi.py.
+The six 0.3.3 backgrounds are one-to-one ImageGen edits of upstream photo IDs 2-7
+(IMG_5119, IMG_5121, IMG_5122, IMG_5128, IMG_5230 and IMG_5242). The edited
+plants remain whole. Extra black water is created by framing the landscape.

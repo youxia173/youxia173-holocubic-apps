@@ -1,5 +1,7 @@
 # youxia173-holocubic-apps
 
+[赛博鱼缸](cyber-aquarium/说明/安装与开发.md) · 显示风格开发版
+
 游侠173 的 HoloCubic 社区应用。每个应用一个目录，之后的新应用也放在这个仓库里。
 
 ## 桌宠诺诺
