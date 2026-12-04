@@ -212,16 +212,51 @@ function M.new(dir)
     end
   end
   local function close_clip(clip)
-    for _,src in pairs(clip.idle) do lv_snapshot_free(src.handle) end
+    for _,pose in pairs(clip.idle) do lv_snapshot_free(pose.image.handle) end
     if clip.fd then clip.fd:close() end
     if clip.tile then lv_obj_del(clip.tile) end
     if clip.sheet then lv_obj_del(clip.sheet) end
+  end
+  local function read_exact(fd,n)
+    local data=fd:read(n)
+    if data and #data==n then return data end
+    if not data or #data==0 then return nil end
+    local parts={data}
+    local left=n-#data
+    while left>0 do
+      local part=fd:read(left)
+      if not part or #part==0 then return nil end
+      parts[#parts+1]=part
+      left=left-#part
+    end
+    return table.concat(parts)
+  end
+  local function read_pose(clip,index,side)
+    if not clip.fd then clip.fd=file.open(clip.pack_path,"r") end
+    local fd=clip.fd
+    if not fd then return nil end
+    if not clip.offsets then
+      local header=read_exact(fd,4)
+      if not header then return nil end
+      local bytes=string.unpack("<I4",header)
+      if bytes<12 or bytes%8~=4 or bytes>65536 then return nil end
+      local offsets=read_exact(fd,bytes-4)
+      if not offsets then return nil end
+      clip.offsets=header..offsets
+      clip.frames_per_side=(bytes//4-1)//2
+    end
+    if index<0 or index>=clip.frames_per_side then return nil end
+    local slot=index+(side=="r" and clip.frames_per_side or 0)
+    local first,last=string.unpack("<I4I4",clip.offsets,1+slot*4)
+    if last<=first or fd:seek("set",first)~=first then return nil end
+    local bytes=read_exact(fd,last-first)
+    if bytes then return zlib.inflate(bytes) end
   end
   local function draw_buddy(canvas,tank,a,now)
     local art=a.art
     local clip=clips[a.name]
     if not clip then
-      clip={idle={},options={byte_order="little"}}
+      clip={idle={},options={byte_order="little"},pack_path=dir.."/neon/"..a.name..".pack"}
       if not poses then clip.tile=alpha_canvas(art.w,art.h) end
       if clip.tile then
         clip.sheet=alpha_canvas(art.w,art.h*art.perPage)
@@ -241,46 +276,43 @@ function M.new(dir)
     if poses then
       local idle=index==0 or index>=art.last
       local key=side..index
-      if idle and clip.idle[key] then
-        lv_canvas_draw_img(canvas,x,y,clip.idle[key])
-        return
-      end
-      if index~=clip.index or side~=clip.side then
-        if not clip.fd then
-          clip.fd=assert(file.open(dir.."/neon/"..a.name..".pack","r"))
-          local first=assert(clip.fd:read(4))
-          local bytes=string.unpack("<I4",first)
-          clip.offsets=first..assert(clip.fd:read(bytes-4))
-          clip.frames_per_side=(bytes//4-1)//2
-        end
-        local slot=index+(side=="r" and clip.frames_per_side or 0)
-        local first,last=string.unpack("<I4I4",clip.offsets,1+slot*4)
-        local runs
-        for attempt=1,2 do
-          if clip.fd:seek("set",first)==first then
-            local bytes=clip.fd:read(last-first)
-            if bytes and #bytes==last-first then runs=zlib.inflate(bytes) end
+      local pose=clip.idle[key] or clip.last
+      if not pose or index~=pose.index or side~=pose.side then
+        local ok,runs=pcall(read_pose,clip,index,side)
+        if ok and type(runs)=="string" and #runs>0 then
+          pose={index=index,side=side,runs=runs}
+          -- Only the resting and walking poses recur frequently.
+          if idle then
+            local tile=alpha_canvas(art.w,art.h,LV_IMG_CF_TRUE_COLOR_CHROMA_KEYED)
+            if tile then
+              lv_canvas_frame_begin(tile)
+              lv_canvas_fill_bg(tile,0,255)
+              draw_runs(tile,0,0,runs,clip.options)
+              lv_canvas_frame_end(tile)
+              local handle=lv_snapshot_take(tile,LV_IMG_CF_TRUE_COLOR_ALPHA)
+              lv_obj_del(tile)
+              if handle and handle>0 then
+                pose.image={handle=handle}
+                pose.runs=nil
+                clip.idle[key]=pose
+              end
+            end
           end
-          if runs then break end
-        end
-        if not runs then return end
-        clip.runs,clip.index,clip.side=runs,index,side
-        -- Only the resting pose and two walking poses per side recur frequently.
-        -- Their six persistent pictures are released when the buddy leaves.
-        if idle then
-          local tile=alpha_canvas(art.w,art.h,LV_IMG_CF_TRUE_COLOR_CHROMA_KEYED)
-          if tile then
-            lv_canvas_frame_begin(tile)
-            lv_canvas_fill_bg(tile,0,255)
-            draw_runs(tile,0,0,runs,clip.options)
-            lv_canvas_frame_end(tile)
-            local handle=lv_snapshot_take(tile,LV_IMG_CF_TRUE_COLOR_ALPHA)
-            lv_obj_del(tile)
-            if handle and handle>0 then clip.idle[key]={handle=handle} end
-          end
+        elseif clip.fd then
+          clip.fd:close()
+          clip.fd=nil
         end
       end
-      draw_runs(canvas,x,y,clip.runs,clip.options)
+      -- Every tick clears the tank. Even when SD is busy, repaint the last
+      -- complete pose at its own facing anchor and retry the new frame next tick.
+      if pose then
+        clip.last=pose
+        x=pixel(a.x)-(pose.side=="r" and art.footX or art.w-1-art.footX)
+        if pose.image then lv_canvas_draw_img(canvas,x,y,pose.image)
+        else draw_runs(canvas,x,y,pose.runs,clip.options) end
+      else
+        lv_canvas_draw_img(canvas,x,y,image_dir.."buddy-frames/"..a.name.."-"..side.."-ready.png")
+      end
       return
     end
     local page=index//art.perPage
