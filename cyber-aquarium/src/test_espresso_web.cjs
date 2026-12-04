@@ -75,7 +75,7 @@ function flush(){
   assert.equal(lastRequest.config.jelly,2);assert.equal(lastRequest.config.plant_style,4);
   assert.equal(lastRequest.config.feather,2);
   assert.equal(big[0][2].disabled,true);assert.equal(steppers[2].disabled,false);
-  nodes.reefStyle.click();edit("reef_light",2);
+  nodes.reefStyle.click();assert.equal(nodes.neonAuthor.hidden,true);edit("reef_light",2);
   const slots=nodes.slots.children.filter(n=>n.tag==="button");
   assert.equal(slots.length,6);
   for(let i=0;i<5;i++)assert.equal(nodes["reef_slot"+(i+1)].type,"hidden");
@@ -108,7 +108,7 @@ function flush(){
   assert.equal(lastRequest.config.fishing,1);assert.equal(lastRequest.config.difficulty,1);
   assert.equal(nodes.difficultyRow.hidden,false);
   nodes.watchMode.click();await flush();assert.equal(nodes.difficultyRow.hidden,true);
-  nodes.chibiStyle.click();
+  nodes.chibiStyle.click();assert.equal(nodes.neonAuthor.hidden,true);
   assert.equal(nodes.chibiGarden.hidden,false);
   assert.equal(nodes.qPlant2.attrs["aria-pressed"],"true");
   nodes.qPlant6.click();assert.equal(nodes.qPlant6.attrs["aria-pressed"],"true");
@@ -121,7 +121,7 @@ function flush(){
   await flush();assert.equal(lastRequest.config.style,3);assert.equal(lastRequest.config.chibi1,4);
   assert.equal(lastRequest.config.chibi_plants,6);
   assert.equal(nodes.buddies.hidden,true);
-  nodes.neonStyle.click();
+  nodes.neonStyle.click();assert.equal(nodes.neonAuthor.hidden,false);
   assert.equal(nodes.buddies.hidden,false);
   const buddies=nodes.buddiesGrid.children.map(card=>card.children[3].children);
   for(const step of buddies){
@@ -135,6 +135,8 @@ function flush(){
   assert.equal(lastRequest.config.spongebob,0);assert.equal(lastRequest.config.patrick,1);
   assert.equal(nodes.neonFpsRow.hidden,false);
   assert.equal(nodes.neon_fps.value,"30");
+  edit("buddy_catch_pct",37);nodes.buddy_catch_pct.input();
+  assert.equal(nodes.catchPctValue.textContent,"37%");
   edit("neon_fps",60);
   assert.equal(nodes.gardenGrid.children[3].hidden,false);
   assert.equal(nodes.reefLife.hidden,false);
@@ -143,7 +145,8 @@ function flush(){
   await flush();
   for(const key of ["coral","seahorse","starfish","snail"])assert.equal(lastRequest.config[key],1);
   assert.equal(lastRequest.config.neon_fps,60);
-  nodes.lineStyle.click();await flush();
+  assert.equal(lastRequest.config.buddy_catch_pct,37);
+  nodes.lineStyle.click();assert.equal(nodes.neonAuthor.hidden,true);await flush();
   assert.equal(nodes.neonFpsRow.hidden,true);assert.equal(lastRequest.config.neon_fps,60);
   assert.equal(nodes.reefLife.hidden,true);
   nodes.home.href="/main";

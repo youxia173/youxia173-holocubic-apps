@@ -183,10 +183,22 @@ function M.step(tank,now,dt)
       local crossed=a.lastGap<0 and gap>=0
       if crossed and abs(mix(a.lastDx,dx,-a.lastGap/(gap-a.lastGap)))<=5.6 then
         a.contact=frame(a,now)
-        local _,_,rx,ry=M.net(a,now)
-        a.entryX,a.entryY=f.x-rx,f.y-ry
-        f.net_held,f.fold=true,0
-        enter(a,"hold",now)
+        if math.random(100)<=tank.config.buddy_catch_pct then
+          local _,_,rx,ry=M.net(a,now)
+          a.entryX,a.entryY=f.x-rx,f.y-ry
+          f.net_held,f.fold=true,0
+          enter(a,"hold",now)
+        else
+          -- Keep this jelly in the shoal. It darts past the rim while the
+          -- buddy finishes the same swing, then resumes its normal drift.
+          local side=a.side
+          if f.x<tank.left+32 then side=1 elseif f.x>tank.right-32 then side=-1 end
+          f.vx,f.vy=side*90,-32
+          f.net_rest=now+2.5
+          a.finish=a.contact
+          release(a,now)
+          enter(a,"recover",now)
+        end
       elseif frame(a,now)>=a.art.bottom then
         a.finish=a.art.bottom
         release(a,now)

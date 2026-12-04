@@ -104,7 +104,7 @@ Aquarium.defaults = {
   plants=3, plant_style=3, bubbles=6, crabs=1, interval=-1, sound=2, portion=2, hunger=2
 }
 local reef_defaults = {style=1, chibi_plants=2, reef_bg=5, reef_density=2, reef_air=2, reef_light=1,
-  seahorse=1,starfish=1,snail=1,coral=1,neon_fps=30,spongebob=0,patrick=0,
+  seahorse=1,starfish=1,snail=1,coral=1,neon_fps=30,spongebob=0,patrick=0,buddy_catch_pct=70,
   fishing=0,difficulty=3,
   reef_slot1=0, reef_slot2=2, reef_slot3=10, reef_slot4=3, reef_slot5=4, fish_image=0, bg_image=0}
 Aquarium.reef_presets={{2,1,1,1,1,1},{4,2,2,1,2,1},{4,4,4,3,3,2}}
@@ -130,7 +130,7 @@ for k,v in pairs(reef_defaults) do Aquarium.defaults[k]=v end
 Aquarium.apply_presets(Aquarium.defaults)
 local line_group_limit=10
 local limits = {
-  seahorse=6,starfish=6,snail=6,coral=3,spongebob=1,patrick=1,
+  seahorse=6,starfish=6,snail=6,coral=3,spongebob=1,patrick=1,buddy_catch_pct=100,
   fishing=1,difficulty=3,
   style=4, reef_bg=8, reef_density=3, reef_air=3, reef_light=2, fish_image=16777215, bg_image=16777215,
   reef_slot1=15, reef_slot2=15, reef_slot3=15, reef_slot4=15, reef_slot5=15,

@@ -20,16 +20,16 @@ def visible_runs(pixels):
     return runs
 
 
-def write_pack(name, poses, spans=False):
+def write_pack(name, poses, spans=False, run_indices=()):
     offsets = [0]
     chunks = []
-    for image in poses:
+    for index,image in enumerate(poses):
         rgba = np.asarray(image.convert("RGBA"), dtype=np.uint16)
         rgb = (rgba[:, :, :3] * rgba[:, :, 3:] + 127) // 255
         r, g, b = rgb.transpose(2, 0, 1)
         pixels = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
         pixels = pixels.astype("<u2")
-        chunk = zlib.compress(visible_runs(pixels) if spans else pixels.tobytes(), 6)
+        chunk = zlib.compress(visible_runs(pixels) if spans or index in run_indices else pixels.tobytes(), 6)
         chunks.append(chunk)
         offsets.append(offsets[-1] + len(chunk))
     header = len(offsets) * 4
@@ -40,7 +40,8 @@ def write_pack(name, poses, spans=False):
 def main():
     previews = {"buddies", "choices", "reef-life", "plants"}
     sprites = [p for p in sorted(ROOT.glob("*.png")) if p.stem not in previews]
-    write_pack("sprites", (Image.open(p) for p in sprites))
+    floor_poses={i for i,p in enumerate(sprites) if p.stem.startswith(("crab","starfish-","snail-"))}
+    write_pack("sprites", (Image.open(p) for p in sprites), run_indices=floor_poses)
     index = []
     for i, p in enumerate(sprites, 1):
         with Image.open(p) as im:

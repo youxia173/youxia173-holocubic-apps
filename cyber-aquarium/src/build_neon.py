@@ -102,10 +102,19 @@ class Tubes:
         return rgba
 
 
+def clear_floor_edges(image):
+    # RGB565 has a binary transparency key. Discard dim fringe coverage and
+    # keep surviving strokes luminous over sand as well as over dark water.
+    out=Image.new("RGBA",image.size)
+    out.putdata([(r,g,b,max(120,a)) if a>=62 else (0,0,0,0)
+                 for r,g,b,a in image.getdata()])
+    return out
+
+
 def portrait(kind, w, h, ink, pose):
     swimming = kind not in ("snail","starfish","jelly","seahorse")
     stroke = 2*pi*pose/6 if swimming else None
-    tube = Tubes(w, h, ink, outline=kind not in ("snail","starfish"), stroke=stroke)
+    tube = Tubes(w, h, ink, outline=True, stroke=stroke)
     q, o = tube.curve, tube.oval
     swing = 4+5*sin(stroke) if swimming else pose*7
     bell_pulse = None
@@ -206,7 +215,8 @@ def portrait(kind, w, h, ink, pose):
         else:
             q(60,37, 55,50,62,61,width=.8)
         o(77,45,1.8,2.4,ink="#e6faff")
-    return tube.image(bell_pulse)
+    image=tube.image(bell_pulse)
+    return clear_floor_edges(image) if kind in ("snail","starfish") else image
 
 
 def lure_light(level):
@@ -284,7 +294,7 @@ def bubble_frames():
 
 
 def crab(pose):
-    t = Tubes(34,19,"#ff466e")
+    t = Tubes(34,19,"#ff466e",outline=True)
     t.curve(29,58, 32,38,50,40, 68,37,71,58, 58,84,39,73, 31,69,29,58,body=True)
     for sign in (-1,1):
         def mirror(pts):
@@ -294,7 +304,7 @@ def crab(pose):
             t.line(mirror([(16,55+k*5),(29+k*4,54+k*7),(33+k*3+pose*3,62+k*8)]),.7)
         t.line(mirror([(7,40),(8,32)]))
         t.oval(50+sign*8,30,1.5,2,1.2)
-    return t.image()
+    return clear_floor_edges(t.image())
 
 
 def scenery():
@@ -400,7 +410,7 @@ def build_creatures(kinds, sheet_name):
                     tile.paste(art,((36-w)//2,(36-h)//2))
                     for tilt in (-2,-1,1,2):
                         rotated=tile.rotate(-45*tilt,Image.Resampling.BICUBIC)
-                        rotated.save(OUT/f"snail-{side}{pose}-t{tilt}.png")
+                        clear_floor_edges(rotated).save(OUT/f"snail-{side}{pose}-t{tilt}.png")
             if pose==0:
                 icon = image.copy()
                 if kind=="large":

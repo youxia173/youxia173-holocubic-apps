@@ -18,16 +18,17 @@ local function config()
 end
 
 local legacy=config()
-legacy.spongebob,legacy.patrick=nil,nil
+legacy.spongebob,legacy.patrick,legacy.buddy_catch_pct=nil,nil,nil
 legacy=Aquarium.saved_config(legacy)
 assert(legacy.spongebob==0 and legacy.patrick==0)
+assert(legacy.buddy_catch_pct==70)
 legacy.patrick=2
 assert(not Aquarium.valid(legacy))
 
 local function check(rate,sponge,patrick,regular)
   local c=config()
   c.style,c.spongebob,c.patrick,c.jelly=4,sponge,patrick,regular
-  c.neon_fps=rate
+  c.neon_fps,c.buddy_catch_pct=rate,100
   local tank=Aquarium.new(c)
   tank.buddy_ai=ai
   tank:configure(c)
@@ -135,7 +136,30 @@ local function check(rate,sponge,patrick,regular)
   tank:configure(c)
   assert(not tank.buddy_jellies and #tank.buddies==0)
 end
+local function check_escapes(rate)
+  local c=config()
+  c.style,c.spongebob,c.patrick,c.buddy_catch_pct=4,1,1,0
+  local tank=Aquarium.new(c)
+  tank.buddy_ai=ai
+  tank:configure(c)
+  local original={table.unpack(tank.buddy_jellies)}
+  local escaped={}
+  for i=1,rate*35 do
+    tank:step(tank.time+1/rate,1/rate)
+    for j,f in ipairs(tank.buddy_jellies) do
+      assert(original[j]==f and not f.net_held,"escaped jelly must remain in tank")
+      if f.net_rest and f.net_rest>tank.time then assert(not f.net_owner) end
+    end
+    for _,a in ipairs(tank.buddies) do
+      if a.mode=="recover" and a.finish==a.contact and a.finish<a.art.bottom then
+        escaped[a.name]=true
+      end
+    end
+  end
+  assert(escaped.spongebob and escaped.patrick)
+end
 for _,rate in ipairs({30,60}) do
+  check_escapes(rate)
   check(rate,1,0,0)
   check(rate,0,1,0)
   check(rate,1,1,2)

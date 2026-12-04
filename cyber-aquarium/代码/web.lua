@@ -84,7 +84,7 @@ end
 
 function Web:start(tank, mic, get_reef, frames)
   local function state()
-    return {version="1.3.24", fps=frames.fps, frames=frames.count, period=frames.period,
+    return {version="1.3.28", fps=frames.fps, frames=frames.count, period=frames.period,
       swim_backend=tank.config.style==4 and (tank.swim_advance and "C" or "Lua") or nil,
       asset_dir=self.directory.."/espresso", random_bg=tank.reef and tank.reef.random_bg, notice=self.notice, config=self.config, revision=self.revision, token=self.token, mic=mic.state,
       rms=math.floor(mic.rms + 0.5), feeds=tank.feeds, last_feed=tank.last_feed,
@@ -135,7 +135,7 @@ function Web:start(tank, mic, get_reef, frames)
     local doc = decode(req.getbody())
     -- Keep newer options when an older settings page saves a change.
     if doc and type(doc.config)=="table" then
-      for _,key in ipairs({"neon_fps","spongebob","patrick"}) do
+      for _,key in ipairs({"neon_fps","spongebob","patrick","buddy_catch_pct"}) do
         if doc.config[key]==nil then doc.config[key]=self.config[key] end
       end
     end

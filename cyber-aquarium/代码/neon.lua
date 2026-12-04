@@ -165,13 +165,39 @@ function M.new(dir)
     end
     for _,f in ipairs(tank.floor_stock) do renderer.fish(canvas,f,tank.time,f.x,f.y) end
   end
+  -- Each run holds only visible pixels. Draw directly into the tank so intervening
+  -- fish, water and glass remain visible through gaps in the net and body.
+  local function draw_runs(canvas,x,y,data,opts)
+    local pos=1
+    while pos<=#data do
+      local dx,dy,width=data:byte(pos,pos+2)
+      opts.offset=pos+2
+      lv_canvas_blit_rgb565(canvas,x+dx,y+dy,width,1,data,opts)
+      pos=pos+3+2*width
+    end
+  end
+
+  local floor_runs={}
+  local floor_options={byte_order="little"}
+  local function draw_floor(canvas,key,x,y,zoom)
+    if not sprite_index or zoom then
+      lv_canvas_draw_img(canvas,x,y,image_dir..key..".png",zoom)
+      return
+    end
+    if not floor_runs[key] then
+      local index=sprite_index[key][1]
+      local first,last=string.unpack("<I4I4",poses,1+(index-1)*4)
+      floor_runs[key]=assert(zlib.inflate(poses:sub(first+1,last)))
+    end
+    draw_runs(canvas,x,y,floor_runs[key],floor_options)
+  end
   function renderer.crab(canvas,index,now)
     local phase=(now*.19+index*.9)%(2*math.pi)
     local stride=math.max(-1,math.min(1,math.sin(phase)*1.45))
     local x=151+(index-1)*30+stride*65
     local pose=math.abs(stride)<1 and math.floor(now*6)%2 or 0
     local bed=222+1.5*math.sin(x*.062)+.7*math.sin(x*.14)
-    lv_canvas_draw_img(canvas,math.floor(x)-17,math.floor(bed)-15,sprite("crab"..pose,34,19))
+    draw_floor(canvas,"crab"..pose,math.floor(x)-17,math.floor(bed)-15)
   end
   local function pixel(v) return math.floor(v+.5) end
   -- Keep one decoded page and one clipped tile for each active character.
@@ -191,18 +217,6 @@ function M.new(dir)
     if clip.tile then lv_obj_del(clip.tile) end
     if clip.sheet then lv_obj_del(clip.sheet) end
   end
-  -- Each run holds only visible pixels. Draw directly into the tank so intervening
-  -- fish, water and glass remain visible through gaps in the net and body.
-  local function draw_runs(canvas,x,y,data,opts)
-    local pos=1
-    while pos<=#data do
-      local dx,dy,width=data:byte(pos,pos+2)
-      opts.offset=pos+2
-      lv_canvas_blit_rgb565(canvas,x+dx,y+dy,width,1,data,opts)
-      pos=pos+3+2*width
-    end
-  end
-
   local function draw_buddy(canvas,tank,a,now)
     local art=a.art
     local clip=clips[a.name]
@@ -338,9 +352,13 @@ function M.new(dir)
       key=key.."-t"..f.tilt
       w,h=18,18
     end
-    local src=sprite(key,2*w,2*h)
     local options=scale and {zoom=math.floor(256*scale+.5),pivot={x=math.floor(w),y=math.floor(h)},antialias=true}
     local left,top=math.floor(x-w),math.floor(y-h)
+    if f.id=="starfish" or f.id=="snail" then
+      draw_floor(canvas,key,left,top,options)
+      return
+    end
+    local src=sprite(key,2*w,2*h)
     if f.id=="large" then
       local t=now+f.phase
       local light=(.5+.5*math.sin(t*2))*lamp_calm
