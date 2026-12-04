@@ -10,19 +10,11 @@ local function get_reef()
 end
 local neon
 local tank = Aquarium.new(web.config,Aquarium.uses_reef(web.config.style) and get_reef() or nil)
-local swim_checked=false
 local function open_neon()
   if not tank.buddy_ai then
     tank.buddy_ai=dofile(directory.."/jelly-buddies.lua")
     tank.buddy_ai.motion=dofile(directory.."/neon/buddy-motion.lua")
     tank.buddy_ai.configure(tank,tank.config)
-  end
-  if not swim_checked then
-    swim_checked=true
-    local ok,mod=pcall(require,directory.."/modules/swim.so")
-    if ok and type(mod)=="table" and type(mod.advance)=="function" then
-      tank.swim_advance=mod.advance
-    end
   end
   return dofile(directory.."/neon.lua").new(directory)
 end
@@ -371,7 +363,9 @@ assert(app.set_home_exit(false))
 timer:alarm(frames.period, tmr.ALARM_AUTO, function()
   local ok, err = pcall(tick)
   if not ok then
-    print("Cyber Aquarium: " .. tostring(err))
+    local message="frame "..frames.count..": "..tostring(err)
+    pcall(file.putcontents,directory.."/last-error.txt",message)
+    print("Cyber Aquarium: "..message)
     pcall(stop)
     app.exit()
   end

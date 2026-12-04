@@ -42,7 +42,7 @@ def locate(im):
 
 
 
-def repair_heads(frames,wide):
+def repair_heads(frames,wide,markers=None):
     """Keep the generated arm and bamboo motion; pin the original open mesh to the lashing."""
     from PIL import Image,ImageChops,ImageFilter
     from keyframes import NET
@@ -86,6 +86,8 @@ def repair_heads(frames,wide):
         length=np.hypot(ux,uy)
         ux,uy=k*ux/length,k*uy/length
         mat=np.float32([[ux,-uy,x-12*ux+78*uy],[uy,ux,y-12*uy-78*ux]])
+        if markers is not None:
+            markers.append(np.array([[68,52,1],[64,78,1]])@mat.T)
         head=cv2.warpAffine(stamp,mat,(640,448),flags=cv2.INTER_LINEAR)
         results.append(Image.fromarray(np.maximum(head,rgb)))
     return results

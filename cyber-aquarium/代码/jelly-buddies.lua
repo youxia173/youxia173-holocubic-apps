@@ -28,7 +28,28 @@ M.frame=frame
 
 function M.net(a,now)
   local p=a.art[frame(a,now)]
-  return a.x+a.side*p[1],a.y+p[2]
+  return a.x+a.side*p[1],a.y+p[2],a.x+a.side*p[3],a.y+p[4]
+end
+
+-- In the artwork the pocket is two units along the rim and thirteen inward.
+-- Recover the outward normal even when the sprite is tilted or mirrored.
+local function net_axes(a,px,py,rx,ry)
+  local x,y=(px-rx)*a.side,py-ry
+  local nx,ny=-13*x-2*y,2*x-13*y
+  local length=math.sqrt(nx*nx+ny*ny)
+  return a.side*nx/length,ny/length
+end
+
+local function mouth_gap(a,f,now)
+  local px,py,rx,ry=M.net(a,now)
+  local nx,ny=net_axes(a,px,py,rx,ry)
+  local dx,dy=rx-f.x,ry-f.y
+  return dx*nx+dy*ny,dx*ny-dy*nx
+end
+
+local function ease(t)
+  t=clamp(t,0,1)
+  return t*t*(3-2*t)
 end
 
 -- Find where the recorded downswing crosses the swimming height. Approach
@@ -39,13 +60,13 @@ local function intercept(a,f)
   local prev=art[art.apex]
   for i=art.apex+1,art.bottom do
     local curr=art[i]
-    if curr[2]>=depth and prev[2]<depth then
-      local t=(depth-prev[2])/(curr[2]-prev[2])
-      return mix(prev[1],curr[1],t),(i-art.apex-1+t)/60
+    if curr[4]>=depth and prev[4]<depth then
+      local t=(depth-prev[4])/(curr[4]-prev[4])
+      return mix(prev[3],curr[3],t),(i-art.apex-1+t)/60
     end
     prev=curr
   end
-  return prev[1],(art.bottom-art.apex)/60
+  return prev[3],(art.bottom-art.apex)/60
 end
 
 local function release(a,now)
@@ -53,9 +74,9 @@ local function release(a,now)
   if f then
     if f.net_held then
       f.net_rest=now+2.5
-      f.vx,f.vy=a.side*21,10
+      f.vx,f.vy=0,0
     end
-    f.net_owner,f.net_held=nil,nil
+    f.net_owner,f.net_held,f.fold=nil,nil,nil
   end
   a.target,a.ready=nil,now+3.5
 end
@@ -83,17 +104,17 @@ function M.configure(tank,c)
     for i=1,3 do
       local home=actors[(i-1)%#actors+1].home
       local x=home+(i-2)*34
-      tank.buddy_jellies[i]={x=x,y=bed(x)-42-i*2,phase=i*2.23,vx=0,vy=0}
+      tank.buddy_jellies[i]={x=x,y=bed(x)-30-i*2,phase=i*2.23,vx=0,vy=0}
     end
   end
 end
 
 local function drift(tank,now,dt)
   for i,f in ipairs(tank.buddy_jellies) do
-    if not f.net_held then
+    if not f.net_held and now>=(f.arrives or 0) then
       local home=tank.buddies[(i-1)%#tank.buddies+1].home
       local x=home+55*sin(now*.24+f.phase)+12*sin(now*.47+i)
-      local y=bed(f.x)-42+5*sin(now*.75+f.phase)+2*sin(now*2.7+i)
+      local y=bed(f.x)-31+3*sin(now*.75+f.phase)+2*sin(now*2.7+i)
       local owner=f.net_owner
       if owner and (owner.mode=="windup" or owner.mode=="sweep") then
         -- A curious jelly pulses in place while the buddy plants their feet.
@@ -153,18 +174,18 @@ function M.step(tank,now,dt)
       elseif a.mode=="windup" then
         if now-a.started>=(a.art.apex-1)/60 then
           enter(a,"sweep",now)
-          local nx,ny=M.net(a,now)
-          a.lastGap,a.lastDx=ny-f.y,nx-f.x
+          a.lastGap,a.lastDx=mouth_gap(a,f,now)
         end
       end
     elseif a.mode=="sweep" then
       walk(a,a.x,30,dt)
-      local nx,ny=M.net(a,now)
-      local gap,dx=ny-f.y,nx-f.x
+      local gap,dx=mouth_gap(a,f,now)
       local crossed=a.lastGap<0 and gap>=0
-      if crossed and ny<tank.bottom-25 and abs(mix(a.lastDx,dx,-a.lastGap/(gap-a.lastGap)))<=8 then
+      if crossed and abs(mix(a.lastDx,dx,-a.lastGap/(gap-a.lastGap)))<=5.6 then
         a.contact=frame(a,now)
-        f.x,f.y,f.net_held=nx,ny,true
+        local _,_,rx,ry=M.net(a,now)
+        a.entryX,a.entryY=f.x-rx,f.y-ry
+        f.net_held,f.fold=true,0
         enter(a,"hold",now)
       elseif frame(a,now)>=a.art.bottom then
         a.finish=a.art.bottom
@@ -176,12 +197,23 @@ function M.step(tank,now,dt)
       end
     elseif a.mode=="hold" then
       walk(a,a.x,25,dt)
-      local nx,ny=M.net(a,now)
+      local px,py,rx,ry=M.net(a,now)
       local index=frame(a,now)
-      -- Let go at the edge of the low shoal, including an especially deep dip.
-      local in_reach=ny>tank.bottom-62 and ny<tank.bottom-25
-      if in_reach then f.x,f.y=nx,ny end
-      if not in_reach or index>=a.art.release then
+      local tuck=ease((index-a.contact)/8)
+      f.fold=tuck
+      f.x=mix(rx+a.entryX,px,tuck)
+      f.y=mix(ry+a.entryY,py,tuck)
+      if index>=a.art.release then
+        for i,member in ipairs(tank.buddy_jellies) do
+          if member==f then
+            local side=tank.next_entry or (a.x<160 and 1 or -1)
+            tank.next_entry=-side
+            local x=side==1 and tank.left-12 or tank.right+12
+            tank.buddy_jellies[i]={x=x,y=bed(x)-32,phase=f.phase+2.4,
+              vx=side*22,vy=0,arrives=now+.6,net_rest=now+2.6}
+            break
+          end
+        end
         a.finish=index
         release(a,now)
         enter(a,"recover",now)

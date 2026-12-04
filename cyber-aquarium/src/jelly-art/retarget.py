@@ -27,7 +27,14 @@ def rotate(p,degrees):
     t=np.deg2rad(degrees);c,s=np.cos(t),np.sin(t)
     return (p-[107,203])@np.array([[c,s],[-s,c]])+[107,203]
 
-def transfer(frames,wide,phase):
+def mesh_points(grip, angle, lean, wide):
+    # Pocket and mouth centres in the same SVG coordinates as the painted net.
+    rad=np.deg2rad(angle)
+    rot=np.array([[np.cos(rad),np.sin(rad)],[-np.sin(rad),np.cos(rad)]])
+    points=rotate(np.array([[112,-13],[110,0]])@rot+grip,lean)
+    return points*1.4+[96,100] if wide else points*2
+
+def transfer(frames,wide,phase,markers=None):
     svg=(HERE/'patrick.svg').read_text('utf8')
     body=svg[svg.index("<g "):svg.rindex("</svg>")]
     first=body.index('d="M65 157')
@@ -88,5 +95,7 @@ def transfer(frames,wide,phase):
         target_angle=np.rad2deg(theta)-lean
         camera='translate(48 50) scale(.7)' if wide else ''
         scene=f'<svg xmlns="http://www.w3.org/2000/svg" width="320" height="224"><g transform="{camera}"><g transform="rotate({lean} 107 203)">{pose}<g transform="translate({156+ex} {140+ey}) rotate({target_angle})">{NET}<path fill="#08070b" stroke="#ffa5c5" stroke-width="2.2" stroke-linejoin="round" d="M-5 2q-2-5 1-7 2-1 3 2 3-4 5-1l1 5q0 4-5 4Z"/></g></g></g></svg>'
+        if markers is not None:
+            markers.append(mesh_points([156+ex,140+ey],target_angle,lean,wide))
         result.append(Image.fromarray(raster(scene)))
     return result

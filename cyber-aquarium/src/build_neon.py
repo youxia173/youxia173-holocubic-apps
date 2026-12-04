@@ -213,15 +213,16 @@ def lure_light(level):
     # A white pinpoint inside a cool blue halo. Straight alpha all the way to
     # the outer transparent pixels so the lamp can cross another fish.
     image = Image.new("RGBA",(33,33))
-    intensity = .12+.88*level/7
+    intensity = .28+.72*level/7
+    halo_radius = 8+8*level/7
     pixels = []
     for y in range(33):
         for x in range(33):
             radius = hypot(x-16,y-16)
-            core = exp(-.5*(radius/1.25)**2)
-            halo = max(0,1-radius/16)**2
-            alpha = min(255,round(intensity*165*halo+(76+190*intensity)*core))
-            white = min(1,core*1.6)
+            core = exp(-.5*(radius/1.35)**2)
+            halo = max(0,1-radius/halo_radius)**1.6
+            alpha = min(255,round(intensity*192*halo+(110+210*intensity)*core))
+            white = min(1,core*1.85)
             pixels.append((round(78+177*white),round(146+109*white),255,alpha))
     image.putdata(pixels)
     return image
@@ -359,6 +360,28 @@ def build_buddy_jellies():
         bell.resize((15,21),Image.Resampling.LANCZOS).save(OUT/f"buddy-jelly{i}.png")
 
 
+    # Pull the trailing tentacles in faster than the bell contracts at the rim.
+    for stage, (w,h) in enumerate(((13,16),(11,12),(9,9),(9,7)),1):
+        bell=portrait("jelly",29,43,"#ff79eb",0)
+        top=bell.crop((0,0,29,22)).resize((w,(h+1)//2),Image.Resampling.LANCZOS)
+        tips=bell.crop((0,22,29,43)).resize((w,h-top.height),Image.Resampling.LANCZOS)
+        sprite=Image.new("RGBA",(w,h))
+        sprite.paste(top,(0,0));sprite.paste(tips,(0,top.height))
+        sprite.putalpha(sprite.getchannel("A").point(lambda a:min(255,round(a*(1+.2*stage)))))
+        if stage==4:
+            # Pixel-sized bell, scalloped hem and three folded tentacles.
+            hi=Image.new("RGBA",(w*4,h*4))
+            pen=ImageDraw.Draw(hi)
+            pen.arc((3,2,32,25),180,360,fill="#ff86ea",width=5)
+            pen.line([(3,14),(6,18),(11,15),(15,18),(21,15),(26,18),(31,14)],fill="#ff64d8",width=4)
+            for x in (9,18,27):
+                pen.line([(x,18),(x-2,22),(x,25)],fill="#ff69df",width=4)
+            sprite=hi.resize((w,h),Image.Resampling.LANCZOS)
+        # Keep the fully tucked jelly inside the smaller hoop.
+        sizes=((12,15),(10,11),(8,8),(6,5))
+        sprite.resize(sizes[stage-1],Image.Resampling.LANCZOS).save(OUT/f"buddy-tuck{stage}.png")
+
+
 def build_creatures(kinds, sheet_name):
     choices = Image.new("RGBA", (len(kinds)*80,48))
     for index,(kind,w,h,ink) in enumerate(kinds):
@@ -381,7 +404,9 @@ def build_creatures(kinds, sheet_name):
             if pose==0:
                 icon = image.copy()
                 if kind=="large":
-                    icon.alpha_composite(lure_light(6),(round(.86*(w-1))-16,round(.26*(h-1))-16))
+                    glow=Image.new("RGBA",image.size)
+                    glow.alpha_composite(lure_light(6),(round(.86*(w-1))-16,round(.25*(h-1))+1-16))
+                    icon=Image.alpha_composite(glow,image)
                 elif kind=="jelly":
                     icon=portrait(kind,w,h,ink,4)
                 icon.thumbnail((76,46), Image.Resampling.LANCZOS)

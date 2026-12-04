@@ -71,8 +71,48 @@ function M.new(dir)
   local lamp_calm=1
   local draw_leaves=dofile(dir.."/plants.lua")
   local renderer={}
+  -- Read compressed device pixels directly. PNG decoding through LVGL can stall
+  -- a frame on SD access even for an eleven-pixel bubble.
+  local sprite_index,poses
+  local function read_pack(name)
+    local fd=file.open(dir.."/neon/"..name..".pack","r")
+    if not fd then return nil end
+    local chunks={}
+    while true do
+      local part=fd:read(4096)
+      if not part or #part==0 then break end
+      chunks[#chunks+1]=part
+    end
+    fd:close()
+    return table.concat(chunks)
+  end
+  if zlib and zlib.inflate and lv_canvas_blit_rgb565 and LV_IMG_CF_TRUE_COLOR_CHROMA_KEYED then
+    poses=read_pack("sprites")
+    if poses then sprite_index=dofile(dir.."/neon/sprite-index.lua") end
+  end
+  local rewrite={full_rewrite=true,byte_order="little"}
+  local function paint_pose(id,pack,i,w,h)
+    local first,last=string.unpack("<I4I4",pack,1+(i-1)*4)
+    local raw=assert(zlib.inflate(pack:sub(first+1,last)))
+    assert(#raw==2*w*h,"incomplete neon pose")
+    lv_canvas_blit_rgb565(id,0,0,w,h,raw,rewrite)
+  end
   local function sprite(key,w,h)
     if not cache[key] then
+      local entry=sprite_index and sprite_index[key]
+      if entry then
+        local id=lv_canvas_create(lv_scr_act(),entry[2],entry[3],LV_IMG_CF_TRUE_COLOR_CHROMA_KEYED)
+        if id and id>0 then
+          lv_obj_add_flag(id,LV_OBJ_FLAG_HIDDEN)
+          lv_canvas_frame_begin(id)
+          paint_pose(id,poses,entry[1],entry[2],entry[3])
+          lv_canvas_frame_end(id)
+          local handle=assert(lv_snapshot_take(id,LV_IMG_CF_TRUE_COLOR_ALPHA))
+          lv_obj_del(id)
+          cache[key]={handle=handle}
+          return cache[key]
+        end
+      end
       local path=image_dir..key..".png"
       -- Decode a pose once into an alpha canvas. Later frames composite it
       -- directly on the live tank, including when drawn over another animal.
@@ -137,8 +177,8 @@ function M.new(dir)
   -- Keep one decoded page and one clipped tile for each active character.
   -- Only a page change reads a PNG from SD. Net tracking uses the same frame.
   local clips={}
-  local function alpha_canvas(w,h)
-    local format=LV_IMG_CF_TRUE_COLOR_ALPHA or LV_IMG_CF_TRUE_COLOR_CHROMA_KEYED
+  local function alpha_canvas(w,h,preferred)
+    local format=preferred or LV_IMG_CF_TRUE_COLOR_ALPHA or LV_IMG_CF_TRUE_COLOR_CHROMA_KEYED
     local id=format and lv_canvas_create(lv_scr_act(),w,h,format)
     if id and id>0 then
       lv_obj_add_flag(id,LV_OBJ_FLAG_HIDDEN)
@@ -146,14 +186,29 @@ function M.new(dir)
     end
   end
   local function close_clip(clip)
+    for _,src in pairs(clip.idle) do lv_snapshot_free(src.handle) end
+    if clip.fd then clip.fd:close() end
     if clip.tile then lv_obj_del(clip.tile) end
     if clip.sheet then lv_obj_del(clip.sheet) end
   end
+  -- Each run holds only visible pixels. Draw directly into the tank so intervening
+  -- fish, water and glass remain visible through gaps in the net and body.
+  local function draw_runs(canvas,x,y,data,opts)
+    local pos=1
+    while pos<=#data do
+      local dx,dy,width=data:byte(pos,pos+2)
+      opts.offset=pos+2
+      lv_canvas_blit_rgb565(canvas,x+dx,y+dy,width,1,data,opts)
+      pos=pos+3+2*width
+    end
+  end
+
   local function draw_buddy(canvas,tank,a,now)
     local art=a.art
     local clip=clips[a.name]
     if not clip then
-      clip={tile=alpha_canvas(art.w,art.h)}
+      clip={idle={},options={byte_order="little"}}
+      if not poses then clip.tile=alpha_canvas(art.w,art.h) end
       if clip.tile then
         clip.sheet=alpha_canvas(art.w,art.h*art.perPage)
         clip.tile_src={canvas_id=clip.tile}
@@ -164,11 +219,56 @@ function M.new(dir)
     local side=a.side>0 and "r" or "l"
     local x=pixel(a.x)-(a.side>0 and art.footX or art.w-1-art.footX)
     local y=pixel(a.y)+17-art.footY
-    if not clip.tile then
+    if not poses and not clip.tile then
       lv_canvas_draw_img(canvas,x,y,image_dir.."buddy-frames/"..a.name.."-"..side.."-ready.png")
       return
     end
     local index=tank.buddy_ai.frame(a,now)-1
+    if poses then
+      local idle=index==0 or index>=art.last
+      local key=side..index
+      if idle and clip.idle[key] then
+        lv_canvas_draw_img(canvas,x,y,clip.idle[key])
+        return
+      end
+      if index~=clip.index or side~=clip.side then
+        if not clip.fd then
+          clip.fd=assert(file.open(dir.."/neon/"..a.name..".pack","r"))
+          local first=assert(clip.fd:read(4))
+          local bytes=string.unpack("<I4",first)
+          clip.offsets=first..assert(clip.fd:read(bytes-4))
+          clip.frames_per_side=(bytes//4-1)//2
+        end
+        local slot=index+(side=="r" and clip.frames_per_side or 0)
+        local first,last=string.unpack("<I4I4",clip.offsets,1+slot*4)
+        local runs
+        for attempt=1,2 do
+          if clip.fd:seek("set",first)==first then
+            local bytes=clip.fd:read(last-first)
+            if bytes and #bytes==last-first then runs=zlib.inflate(bytes) end
+          end
+          if runs then break end
+        end
+        if not runs then return end
+        clip.runs,clip.index,clip.side=runs,index,side
+        -- Only the resting pose and two walking poses per side recur frequently.
+        -- Their six persistent pictures are released when the buddy leaves.
+        if idle then
+          local tile=alpha_canvas(art.w,art.h,LV_IMG_CF_TRUE_COLOR_CHROMA_KEYED)
+          if tile then
+            lv_canvas_frame_begin(tile)
+            lv_canvas_fill_bg(tile,0,255)
+            draw_runs(tile,0,0,runs,clip.options)
+            lv_canvas_frame_end(tile)
+            local handle=lv_snapshot_take(tile,LV_IMG_CF_TRUE_COLOR_ALPHA)
+            lv_obj_del(tile)
+            if handle and handle>0 then clip.idle[key]={handle=handle} end
+          end
+        end
+      end
+      draw_runs(canvas,x,y,clip.runs,clip.options)
+      return
+    end
     local page=index//art.perPage
     if page~=clip.page or side~=clip.side then
       local path=image_dir.."buddy-frames/"..a.name.."-"..side..page..".png"
@@ -185,16 +285,28 @@ function M.new(dir)
     end
     lv_canvas_draw_img(canvas,x,y,clip.tile_src)
   end
+  local tuckSizes={{12,15},{10,11},{8,8},{6,5}}
+  local function draw_little_jelly(canvas,f,now)
+    local frame=math.floor(now*3.6+f.phase)%4
+    local stage=math.floor((f.fold or 0)*4+.5)
+    local size=tuckSizes[stage]
+    local w,h,key=15,21,"buddy-jelly"..frame
+    if size then w,h,key=size[1],size[2],"buddy-tuck"..stage end
+    lv_canvas_draw_img(canvas,pixel(f.x)-w//2,pixel(f.y)-h//2,sprite(key,w,h))
+  end
   function renderer.buddies(canvas,tank,now)
     for name,clip in pairs(clips) do
       if tank.config[name]==0 then close_clip(clip);clips[name]=nil end
     end
     if not tank.buddy_jellies then return end
     for _,f in ipairs(tank.buddy_jellies) do
-      local frame=math.floor(now*3.6+f.phase)%4
-      lv_canvas_draw_img(canvas,pixel(f.x)-7,pixel(f.y)-10,sprite("buddy-jelly"..frame,15,21))
+      if now>=(f.arrives or 0) and (f.fold or 0)<.7 then draw_little_jelly(canvas,f,now) end
     end
-    for _,a in ipairs(tank.buddies) do draw_buddy(canvas,tank,a,now) end
+    for _,a in ipairs(tank.buddies) do
+      draw_buddy(canvas,tank,a,now)
+      -- Once tucked inside the hoop, keep the pink bell visible through the mesh.
+      if a.target and (a.target.fold or 0)>=.7 then draw_little_jelly(canvas,a.target,now) end
+    end
   end
   function renderer.fish(canvas,f,now,x,y,scale)
     local rate=swim_rates[f.id] or 4.5
@@ -229,26 +341,29 @@ function M.new(dir)
     local src=sprite(key,2*w,2*h)
     local options=scale and {zoom=math.floor(256*scale+.5),pivot={x=math.floor(w),y=math.floor(h)},antialias=true}
     local left,top=math.floor(x-w),math.floor(y-h)
-    lv_canvas_draw_img(canvas,left,top,src,options)
     if f.id=="large" then
       local t=now+f.phase
-      local light=(.62+.27*math.sin(t*2)+.11*math.sin(t*6.8))*lamp_calm
+      local light=(.5+.5*math.sin(t*2))*lamp_calm
       if f.spark and f.spark>now then light=light+.25 end
       local level=math.max(0,math.min(7,math.floor(light*7+.5)))
       local facing=f.face or f.facing
       local dx=(front and .5 or (facing>=0 and .86 or .14))*(2*w-1)
-      local dy=(front and .16 or .26)*(2*h-1)
+      local dy=(front and .16 or .25)*(2*h-1)+1
       local zoom=options and options.zoom/256 or 1
       local cx=left+math.floor(w)+(dx-math.floor(w))*zoom
       local cy=top+math.floor(h)+(dy-math.floor(h))*zoom
       local lamp_options=scale and {zoom=options.zoom,pivot={x=16,y=16},antialias=true}
       lv_canvas_draw_img(canvas,math.floor(cx+.5)-16,math.floor(cy+.5)-16,sprite("lure"..level,33,33),lamp_options)
     end
+    -- The antenna and facial strokes must stay in front of their halo.
+    lv_canvas_draw_img(canvas,left,top,src,options)
   end
   function renderer.close()
     for _,clip in pairs(clips) do close_clip(clip) end
     for k,src in pairs(cache) do
-      if type(src)=="table" then lv_obj_del(src.canvas_id) end
+      if type(src)=="table" then
+        if src.handle then lv_snapshot_free(src.handle) else lv_obj_del(src.canvas_id) end
+      end
       cache[k]=nil
     end
     if glass then lv_img_free_handle(glass.handle);glass=nil end

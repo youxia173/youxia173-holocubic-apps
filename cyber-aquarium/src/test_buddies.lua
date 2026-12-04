@@ -34,13 +34,13 @@ local function check(rate,sponge,patrick,regular)
   local shoal=tank.buddy_jellies
   assert(#shoal==3)
   local catches,releases={},{}
-  local sweeps={}
+  local sweeps,heldIndex={},{}
   local function advance()
     tank:step(tank.time+1/rate,1/rate)
     for _,a in ipairs(tank.buddies) do
       assert(math.abs(a.y+17-(222+1.5*math.sin(a.x*.062)+.7*math.sin(a.x*.14)))<.01)
       local index=ai.frame(a,tank.time)
-      local nx,ny=ai.net(a,tank.time)
+      local nx,ny,rx,ry=ai.net(a,tank.time)
       assert(a.art[index] and math.abs(nx-a.x-a.side*a.art[index][1])<.001)
       assert(math.abs(ny-a.y-a.art[index][2])<.001)
       if a.mode=="sweep" then
@@ -48,25 +48,51 @@ local function check(rate,sponge,patrick,regular)
         if previous then
           assert(index>=previous.index,"cast must play forward")
         else
-          assert(ny<a.target.y,"start the cast above the jelly")
+          assert(ry<a.target.y,"start the cast above the jelly")
         end
-        sweeps[a]={index=index,meshY=ny,jellyY=a.target.y}
+        sweeps[a]={index=index,meshY=ry,jellyY=a.target.y}
       else
         if a.mode=="hold" and sweeps[a] then
-          assert(sweeps[a].meshY<sweeps[a].jellyY,"contact must come from above")
+          assert(math.abs(ry-a.target.y)<12,"contact must occur at the mouth")
         end
         sweeps[a]=nil
       end
-      if a.mode=="recover" then releases[a.name]=true end
+      if a.mode=="hold" then
+        assert(index>=(heldIndex[a] or a.contact),"held animation must run forward")
+        heldIndex[a]=index
+        a.test_caught=a.target
+      elseif heldIndex[a] then
+        assert(a.mode=="recover" and a.finish==a.art.release,"keep the jelly until the lift")
+        assert(heldIndex[a]>=a.art.release-2,"release must follow the last two sampled frames")
+        local replacement
+        for _,f in ipairs(shoal) do
+          assert(f~=a.test_caught,"captured jelly must leave the shoal")
+          if f.arrives and f.arrives>tank.time and (f.x<tank.left or f.x>tank.right) then replacement=f end
+        end
+        assert(replacement,"new jelly must wait outside the tank edge")
+        heldIndex[a]=nil
+      end
+      if a.mode=="recover" and a.finish==a.art.release then
+        assert(a.finish>a.art.bottom+9)
+        releases[a.name]=true
+      end
     end
     for _,f in ipairs(shoal) do
-      assert(f.y>tank.bottom-69 and f.y<tank.bottom-18)
+      if not f.net_held and not f.net_rest then assert(f.y>tank.bottom-69 and f.y<tank.bottom-18) end
       if f.net_held then
         local a=f.net_owner
         assert(a.mode=="hold" and a.target==f)
         local x,y=ai.net(a,tank.time)
-        assert(math.abs(x-f.x)+math.abs(y-f.y)<.01)
-        catches[a.name]=(catches[a.name] or 0)+1
+        if f.fold==1 then
+          assert(math.abs(x-f.x)+math.abs(y-f.y)<.01)
+          local index=ai.frame(a,tank.time)
+          if index>=a.art.bottom and index<a.art.release-9 then
+            catches[a.name]=(catches[a.name] or 0)+1
+          end
+        elseif f.fold==0 then
+          local _,_,rx,ry=ai.net(a,tank.time)
+          assert(math.abs(rx-f.x)+math.abs(ry-f.y)<19)
+        end
       end
     end
     local count=0
@@ -87,11 +113,13 @@ local function check(rate,sponge,patrick,regular)
     if held then break end
   end
   assert(held)
+  heldIndex[held.net_owner]=nil
   c[held.net_owner.name]=0
   tank:configure(c)
   assert(not held.net_owner and not held.net_held)
   if #tank.buddies>0 then
     assert(tank.buddy_jellies==shoal)
+    heldIndex={}
     c.fishing=1
     tank:configure(c)
     for i=1,rate*3 do advance() end

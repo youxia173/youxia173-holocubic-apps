@@ -5,11 +5,11 @@ import numpy as np
 from PIL import Image, ImageOps
 from keyframes import OUT, HERE
 from net_tracking import repair_heads
-from retarget import transfer
+from retarget import transfer, mesh_points
 
 DEVICE=HERE.parents[1]/"代码"/"neon"
 SIZE=(180,126)
-SCALE=.1875
+SCALE=.1875*.70
 LEFT,TOP=-160,-176
 FOOT=(round((214-LEFT)*SCALE),round((405-TOP)*SCALE))
 PER_PAGE=6
@@ -26,7 +26,7 @@ def read_frames(path):
     if len(frames)<6:raise ValueError(f"short clip: {path}")
     return frames
 
-def register(im,wide):
+def register(im,wide,markers):
     rgb=np.asarray(im.convert('RGB').resize((640,448),Image.Resampling.LANCZOS))
     scale=.70 if wide else 1
     ox,oy=(96,100) if wide else (0,0)
@@ -38,7 +38,8 @@ def register(im,wide):
     mat=np.float32([[SCALE/scale,0,-(ox/scale+LEFT)*SCALE],
                     [0,SCALE/scale,FOOT[1]-foot*SCALE/scale]])
     hi=cv2.warpAffine(rgb,mat*3,(SIZE[0]*3,SIZE[1]*3),flags=cv2.INTER_LINEAR)
-    return Image.fromarray(hi).resize(SIZE,Image.Resampling.LANCZOS)
+    points=markers@mat[:,:2].T+mat[:,2]-[FOOT[0],FOOT[1]-17]-1/3
+    return Image.fromarray(hi).resize(SIZE,Image.Resampling.LANCZOS),tuple(np.round(points.ravel(),2))
 
 def game_frame(im):
     rgb=np.asarray(im).astype('float32')
@@ -47,17 +48,6 @@ def game_frame(im):
     straight=np.clip(rgb*255/np.maximum(alpha[:,:,None],1),0,255)
     straight[alpha==0]=0
     return Image.fromarray(np.dstack((straight,alpha)).astype('uint8'))
-
-def pocket(im):
-    rgb=np.asarray(im).astype('int16')
-    r,g,b=rgb.transpose(2,0,1)
-    cyan=((b>r*1.12+5)&(g>r*1.12+5)&(g>b*.88)&(g>47)&(b>47)).astype('uint8')
-    n,labels,stats,centers=cv2.connectedComponentsWithStats(cv2.dilate(cyan,np.ones((3,3),np.uint8)))
-    ids=[i for i in range(1,n) if stats[i,4]>20]
-    if not ids:raise ValueError("cyan net missing from shot")
-    component=max(ids,key=lambda i:stats[i,4])
-    y,x=np.nonzero((labels==component)&(cyan!=0))
-    return round(float(x.mean())-FOOT[0],2), round(float(y.mean())-FOOT[1]+17,2)
 
 def step_pose(im,side):
     rgb=np.asarray(im)
@@ -74,9 +64,10 @@ def take(root,phase,first,last):
         raise ValueError(f"{take_name} has too few interpolated frames for the 60 Hz timeline")
     wide=True
     samples=[raw[round(i*(len(raw)-1)/(count-1))] for i in range(count)]
-    if root.name=='patrick':
-        selected=[register(im,wide) for im in transfer(samples,wide,phase)]
-    else:selected=[register(im,wide) for im in repair_heads(samples,wide)]
+    markers=[]
+    art=transfer(samples,wide,phase,markers) if root.name=='patrick' else repair_heads(samples,wide,markers)
+    assert len(markers)==len(art)
+    selected=[register(im,wide,pts) for im,pts in zip(art,markers)]
     selected[0],selected[-1]=first,last
     return selected
 
@@ -86,15 +77,16 @@ def export():
     atlas=Image.new('RGBA',(128,48))
     for cell,name in enumerate(('spongebob','patrick')):
         root=OUT/name
-        ready=register(Image.open(root/'ready.png'),False)
-        strike=register(Image.open(root/'strike.png'),False)
+        grip=[161,142] if name=='spongebob' else [156,140]
+        ready=register(Image.open(root/'ready.png'),False,mesh_points(grip,-43,-2,False))
+        strike=register(Image.open(root/'strike.png'),False,mesh_points(grip,-9,7,False))
         cast=take(root,'cast',ready,strike)
         lift=take(root,'lift',strike,ready)
         frames=cast+lift[1:]
         last=len(frames)
-        frames+= [step_pose(ready,1),step_pose(ready,-1)]
-        coords=[pocket(f) for f in frames]
-        sprites=[game_frame(f) for f in frames]
+        frames += [(step_pose(ready[0],side),ready[1]) for side in (1,-1)]
+        coords=[pts for _,pts in frames]
+        sprites=[game_frame(im) for im,_ in frames]
         bounds=np.array([s.getbbox() for s in sprites])
         box=tuple(map(int,(*bounds[:,:2].min(axis=0),*bounds[:,2:].max(axis=0))))
         sprites=[s.crop(box) for s in sprites]
@@ -107,10 +99,11 @@ def export():
         for side,im in [('r',sprites[0]),('l',ImageOps.mirror(sprites[0]))]:im.save(out/f'{name}-{side}-ready.png')
         icon=sprites[0].crop(sprites[0].getbbox());icon.thumbnail((62,46),Image.Resampling.LANCZOS)
         atlas.alpha_composite(icon,(cell*64+(64-icon.width)//2,(48-icon.height)//2))
-        apex=min(range(len(cast)-1),key=lambda i:coords[i][1])
+        apex=min(range(len(cast)-1),key=lambda i:coords[i][3])
+        release=next(i+1 for i in range(len(cast),last) if coords[i][3]<=17+(-27-17)*.70)
         meta+=[f'  {name}={{w={w},h={h},footX={FOOT[0]-box[0]},footY={FOOT[1]-box[1]},perPage={PER_PAGE},',
-               f'    apex={apex+1},bottom={len(cast)},release={len(cast)+20},last={last},',
-               '    '+','.join('{%s,%s}'%p for p in coords)+'},']
+               f'    apex={apex+1},bottom={len(cast)},release={release},last={last},',
+               '    '+','.join('{%s,%s,%s,%s}'%p for p in coords)+'},']
         print(name,'frames',last,'apex',apex+1,'box',box,'range',coords[apex],coords[len(cast)-1])
     meta.append('}')
     (DEVICE/'buddy-motion.lua').write_text('\n'.join(meta)+'\n',encoding='utf8')

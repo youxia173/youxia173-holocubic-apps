@@ -977,6 +977,11 @@ function Aquarium:step(now, dt, elapsed)
     local depth = fish.depth + sin(now * 0.85 + fish.phase) * 10
     local vy = (depth - fish.y) * 1.15 + self.flow_y * 40
     if self.config.style==4 then vx,vy=neon_velocity(self,fish,now,vx,vy) end
+    if self.buddies and #self.buddies>0 and not pellet then
+      -- Steer upward before the belly enters the partners’ casting space.
+      local cruising_bottom=self.bottom-76-kind.half_height
+      vy=math.min(vy,(cruising_bottom-fish.y)*1.3)
+    end
     if pellet then
       local aim_x = clamp(pellet.x - fish.bite_side*mouth_offset(fish), left, right)
       local pursuit=self.appetite.pursuit*(pellet==angling and 0.88 or 1)
